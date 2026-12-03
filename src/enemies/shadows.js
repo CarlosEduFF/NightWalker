@@ -4,7 +4,7 @@ import { clamp, lerp, rand } from '../core/math.js';
 import { mergeGeoms } from '../core/geometry.js';
 import { scene } from '../core/renderer.js';
 import { heightAt } from '../world/terrain.js';
-import { FX, GAME, HURT, player } from '../game/state.js';
+import { FX, GAME, HURT, player, SHIELD } from '../game/state.js';
 import { B } from '../player/character.js';
 import { BLADE } from '../player/combat.js';
 import { eyeTex, smokeBurst, smokeTex, sparks } from '../fx/particles.js';
@@ -153,6 +153,7 @@ export function updateEnemies(dt, t, striking) {
       if (e.grab > 0) {
         // agarrando: grudado na frente do andarilho, causando dano contínuo
         e.grab -= dt; grabbing++;
+        if (SHIELD.active) { e.grab = 0.001; e.cool = 2.5; e.pos.addScaledVector(to, -1.8); }   // o escudo solta o agarrão
         e.pos.set(player.pos.x - to.x * 0.75, e.pos.y, player.pos.z - to.z * 0.75);
         damage(9 * dt);
         if (e.grab <= 0 || airborne || GAME.dead) { e.grab = 0; e.cool = 2 + rand() * 2; e.pos.addScaledVector(to, -1.4); }
@@ -167,7 +168,10 @@ export function updateEnemies(dt, t, striking) {
           const L = vel.length(); vel.multiplyScalar(Math.min(2.6, L * 2) / (L || 1));
           if (e.cool < 0 && d < 2.6) { e.lunge = 0.3; e.cool = 2.2 + rand() * 2.5; }
         }
-        if (e.lunge > 0 && d < 0.9 && !airborne && holding < 2) { e.lunge = 0; e.grab = 1.1; damage(6); FX.shake = Math.max(FX.shake, 0.12); }
+        if (e.lunge > 0 && d < 0.9 && !airborne && holding < 2) {
+          if (SHIELD.active) { damage(6); e.lunge = 0; e.cool = 2.5; e.pos.addScaledVector(to, -1.8); }   // bate no escudo e é repelida
+          else { e.lunge = 0; e.grab = 1.1; damage(6); FX.shake = Math.max(FX.shake, 0.12); }
+        }
       } else vel.set(Math.sin(t * 0.3 + e.seed), 0, Math.cos(t * 0.27 + e.seed)).multiplyScalar(0.6);
       for (const o of enemies) if (o !== e && o.state === 'alive') {
         const dx = e.pos.x - o.pos.x, dz = e.pos.z - o.pos.z, dd = Math.hypot(dx, dz);

@@ -27,9 +27,11 @@ import './ui/overlays.js';
 import './systems/interaction.js';
 import './ui/reader.js';
 import './places/temple.js';
+import './player/rosary.js';
 import './enemies/shadows.js';
 import './enemies/boss.js';
 import './places/tomb.js';
+import './ui/altar.js';
 import './game/flow.js';
 import './render/camera-rig.js';
 import './ui/menu.js';
@@ -46,7 +48,7 @@ import { grass, grassUniforms } from './world/grass.js';
 import { motes } from './world/motes.js';
 import { flowers } from './world/flowers.js';
 import { bw, composer } from './render/postfx.js';
-import { FX, GAME, HURT, INTERACT, KAMAE_WALK, RUN, WALK, keys, player } from './game/state.js';
+import { FX, GAME, HURT, INTERACT, KAMAE_WALK, RUN, WALK, keys, player, SHIELD } from './game/state.js';
 import { hero } from './player/character.js';
 import { poseBody } from './player/animation.js';
 import { blendMat } from './player/ik.js';
@@ -58,20 +60,27 @@ import { PH, T0, groundAt, insideHall, updateTemple } from './places/temple.js';
 import { updateEnemies } from './enemies/shadows.js';
 import { BOSS, summonBoss, updateBoss } from './enemies/boss.js';
 import { tomb } from './places/tomb.js';
+import { updateRosary } from './player/rosary.js';
 import { cam } from './render/camera-rig.js';
+
+// começa com os pés no chão (antes caía da altura 0 até o terreno)
+player.pos.y = groundAt(player.pos.x, player.pos.z);
 
 // Testes: ?demo anda sozinho · ?saque saca a espada após 2 s · ?cam=yaw,pitch,dist · ?parado
 if (params.has('saque')) setTimeout(toggleDraw, 2000);
 if (params.has('atacar')) setInterval(attack, 900);   // teste: golpeia sozinho
 // teste: ?ir=templo | salao | lapide  ·  ?chefe invoca o gorila
 if (params.get('ir') === 'templo') { player.pos.set(T0.x, 0, T0.z + 16); player.yaw = Math.PI; }
-if (params.get('ir') === 'mesa') { player.pos.set(T0.x + 0.55, T0.y + PH, T0.z - 1.75); player.yaw = Math.PI; }
+if (params.get('ir') === 'estante') { player.pos.set(T0.x, T0.y + PH, T0.z - 4.1); player.yaw = Math.PI; }
 if (params.get('ir') === 'salao') { player.pos.set(T0.x, T0.y + PH, T0.z + 1.2); player.yaw = Math.PI; }
 if (params.get('ir') === 'lapide') { player.pos.set(TOMB.x, 0, TOMB.z).addScaledVector(tomb.front, 1.9); player.yaw = Math.atan2(-tomb.front.x, -tomb.front.z); }
 if (params.has('ir')) { player.pos.y = groundAt(player.pos.x, player.pos.z); cam.yaw = cam.dYaw = player.yaw + Math.PI; }
 if (params.has('chefe')) setTimeout(() => { summonBoss(); if (params.get('chefe') === 'luta') { BOSS.state = 'chase'; BOSS.t = 0; BOSS.cool = 99; } }, 1500);
 if (params.has('cam')) { const [a, b, c] = params.get('cam').split(',').map(Number); Object.assign(cam, { yaw: a, dYaw: a, pitch: b, dPitch: b, dist: c, dDist: c }); }
 
+
+// depuração no console do navegador: window.__nw.player, .GAME, .SHIELD
+window.__nw = { player, GAME, SHIELD, INTERACT, keys };
 
 // ---------------------------------------------------------------- loop
 const clock = new THREE.Clock();
@@ -92,7 +101,8 @@ renderer.setAnimationLoop(() => {
   const running = keys.ShiftLeft || keys.ShiftRight || params.has('correr');
   const armed = DRAW.state !== 'sheathed';
   // correndo dá para golpear à vontade; andando com a espada sacada, fica em guarda
-  const target = (ix || iz) ? (running ? RUN : armed ? KAMAE_WALK : WALK) * GAME.slow : 0;
+  // rezando com o terço, anda devagar
+  const target = (ix || iz) ? (running ? RUN : armed ? KAMAE_WALK : WALK) * GAME.slow * (SHIELD.praying ? 0.3 : 1) : 0;
   player.vel = lerp(player.vel, target, 1 - Math.exp(-dt * (player.air ? 0.5 : target > player.vel ? 4 : 6)));
   if (ix || iz) {
     const baseYaw = DEMO && params.has('lado') ? 0 : cam.yaw;   // teste: direção fixa para filmar de lado
@@ -161,6 +171,7 @@ renderer.setAnimationLoop(() => {
     updateTemple(dt, t);
     tomb.update(t, BOSS.state !== 'none' && BOSS.state !== 'dead');
     updateBoss(dt, t, striking);
+    updateRosary(dt, t);
     INTERACT.current = (GAME.mode === 'play' && !GAME.ui && !GAME.dead) ? nearestInteract() : null;
     document.getElementById('prompt').classList.toggle('on', !!INTERACT.current);
     if (INTERACT.current) document.getElementById('promptLabel').textContent = INTERACT.current.label;

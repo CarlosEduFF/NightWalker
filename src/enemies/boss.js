@@ -5,13 +5,14 @@ import { canvasTex } from '../core/textures.js';
 import { scene } from '../core/renderer.js';
 import { heightAt } from '../world/terrain.js';
 import { colliders } from '../world/colliders.js';
-import { FX, GAME, HURT, player } from '../game/state.js';
+import { FX, GAME, HURT, player, SHIELD } from '../game/state.js';
 import { B } from '../player/character.js';
 import { eyeTex, smokeBurst, smokeTex, sparks } from '../fx/particles.js';
 import { damage } from '../game/health.js';
 import { spawnSoul } from '../game/souls.js';
 import { aviso, banner } from '../ui/overlays.js';
 import { groundAt, keepOutOfTemple } from '../places/temple.js';
+import { dropTerco } from '../player/rosary.js';
 import { segDist, shadowMaterial } from './shadows.js';
 
 // ---------------------------------------------------------------- chefe: Ikari (怒), o gorila da cólera
@@ -90,6 +91,7 @@ export function bossDie() {
   FX.shake = 0.5; FX.hitStop = 0.25;
   for (let i = 0; i < 25; i++) spawnSoul(BOSS.pos.clone().add(new V3((rand() - .5) * 2, 0.5 + rand(), (rand() - .5) * 2)), i * 0.08);
   banner('IKARI FOI SILENCIADO', 'a cólera volta a dormir sob a pedra · +25 almas');
+  setTimeout(() => dropTerco(new V3(BOSS.pos.x, heightAt(BOSS.pos.x, BOSS.pos.z), BOSS.pos.z)), 1800);   // deixa o terço
 }
 // pose alvo → suaviza até ela (movimentos orgânicos)
 export function poseGorilla(P, k) {
@@ -118,7 +120,7 @@ export function updateBoss(dt, t, striking) {
   const fwd = new V3(Math.sin(BOSS.yaw), 0, Math.cos(BOSS.yaw));
   const airborne = player.pos.y - groundAt(player.pos.x, player.pos.z) > 0.7;
   const face = (rate) => { let dy = Math.atan2(to.x, to.z) - BOSS.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); BOSS.yaw += dy * Math.min(1, rate * dt); };
-  const hitPlayer = (dmg, push) => { if (GAME.dead) return; damage(dmg); FX.shake = Math.max(FX.shake, 0.3); player.pos.addScaledVector(to, push); };
+  const hitPlayer = (dmg, push) => { if (GAME.dead) return; const sh = SHIELD.active; damage(dmg); FX.shake = Math.max(FX.shake, 0.3); player.pos.addScaledVector(to, sh ? push * 0.3 : push); };
   let P = walkPose(BOSS.ph, 0, t), rise = 0, k = 1 - Math.exp(-dt * 10);
   switch (BOSS.state) {
     case 'rise': {

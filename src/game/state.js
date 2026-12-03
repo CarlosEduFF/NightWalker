@@ -10,3 +10,5 @@ export const GAME = { hp: 100, dead: false, deadT: 0, lastHurt: -99, slow: 1, ti
 export const keys = {};
 // objeto interativo mais próximo (pergaminho, lápide), atualizado a cada quadro
 export const INTERACT = { current: null };
+// escudo do terço (segunda mão): a lógica e o visual ficam em player/rosary.js; o dano é absorvido em game/health.js
+export const SHIELD = { owned: false, charged: true, active: false, hits: 0, charge: 0, holding: false, holdT: 0, praying: false, flash: 0, broke: 0 };

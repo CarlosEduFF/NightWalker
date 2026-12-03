@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { TEMPLE, TOMB } from '../config.js';
+import { LANTERNS, MAZE, RIVER, SHRINES, STAIR, TEMPLE, TOMB, WELL, riverX } from '../config.js';
 import { LOW } from '../core/params.js';
 import { fbm, lerp, smooth } from '../core/math.js';
 import { canvasTex } from '../core/textures.js';
@@ -8,12 +8,29 @@ import { scene } from '../core/renderer.js';
 // Altura do terreno (mesma função para o chão, árvores e personagem)
 export const rawHeight = (x, z) => (fbm(x * 0.012, z * 0.012) - 0.45) * 14 + (fbm(x * 0.05 + 40, z * 0.05) - 0.45) * 2.2;
 
-export const FLAT = [{ x: TEMPLE.x, z: TEMPLE.z + 2, r: 17 }, { x: 4 - 104 * 0.15, z: -104, r: 4.5 }, { x: TOMB.x, z: TOMB.z, r: 8 }].map((f) => ({ ...f, h: rawHeight(f.x, f.z) }));
+// áreas aplainadas: templo, torii, cemitério da lápide, pé da escada, bambuzal, poço, lanternas e santuários
+export const FLAT = [
+  { x: TEMPLE.x, z: TEMPLE.z + 2, r: 17 }, { x: 4 - 104 * 0.15, z: -104, r: 4.5 }, { x: TOMB.x, z: TOMB.z, r: 14 },
+  { x: STAIR.x, z: STAIR.z, r: 8 }, { x: MAZE.x, z: MAZE.z, r: 27 }, { x: WELL.x, z: WELL.z, r: 6 },
+  ...[LANTERNS[1], LANTERNS[3], SHRINES[3]].map((p) => ({ x: p.x, z: p.z, r: 4.5 })),
+].map((f) => ({ ...f, h: rawHeight(f.x, f.z) }));
 export const inFlat = (x, z, m = 2) => FLAT.some((f) => Math.hypot(x - f.x, z - f.z) < f.r + m);
-export const heightAt = (x, z) => {
+// distância (horizontal, aproximada) até o meio do rio
+export const riverDist = (x, z) => Math.abs(x - riverX(z));
+// altura sem o leito do rio (o nível da água sai daqui)
+export const baseHeightAt = (x, z) => {
   let h = rawHeight(x, z);
   for (const f of FLAT) { const d = Math.hypot(x - f.x, z - f.z); if (d < f.r + 8) h = lerp(f.h, h, smooth(f.r, f.r + 8, d)); }
   return h;
+};
+export const heightAt = (x, z) => {
+  const h = baseHeightAt(x, z), rd = riverDist(x, z);
+  return rd < RIVER.bank ? h - RIVER.depth * smooth(RIVER.bank, RIVER.half * 0.5, rd) : h;
+};
+// corredor da escada branca (sem árvores no caminho)
+export const stairDist = (x, z) => {
+  const L = STAIR.steps * STAIR.run + 30, u = Math.max(0, Math.min(L, (x - STAIR.x) * STAIR.dx + (z - STAIR.z) * STAIR.dz));
+  return Math.hypot(x - (STAIR.x + STAIR.dx * u), z - (STAIR.z + STAIR.dz * u));
 };
 
 // ---------------------------------------------------------------- terreno

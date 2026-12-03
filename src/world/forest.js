@@ -4,7 +4,8 @@ import { fbm, lerp, rand } from '../core/math.js';
 import { canvasTex } from '../core/textures.js';
 import { mergeGeoms } from '../core/geometry.js';
 import { scene } from '../core/renderer.js';
-import { heightAt, inFlat } from './terrain.js';
+import { RIVER } from '../config.js';
+import { heightAt, inFlat, riverDist, stairDist } from './terrain.js';
 import { colliders } from './colliders.js';
 
 // ---------------------------------------------------------------- árvores (cedros altos)
@@ -87,6 +88,7 @@ export function makeTreeGeometry(H, variant) {
     if (Math.hypot(x, z) < 7) continue;                                 // clareira inicial
     if (Math.abs(x - 4 - z * 0.15) < 2.6 && z < 0 && z > -120) continue; // trilha
     if (inFlat(x, z, 5)) continue;
+    if (riverDist(x, z) < RIVER.bank + 1.5 || stairDist(x, z) < 6) continue;   // rio e corredor da escada
     if (colliders.some(c => (c.x - x) ** 2 + (c.z - z) ** 2 < 9)) continue;
     const v = Math.floor(rand() * 3), s = 0.8 + rand() * 0.45;
     spots[v].push({ x, z, s, ry: rand() * Math.PI * 2 });
@@ -129,7 +131,7 @@ export function makeTreeGeometry(H, variant) {
     const g = new THREE.CylinderGeometry(R * 0.8, R, L, 10, 1);
     const log = new THREE.Mesh(g, logMat);
     const r = 10 + rand() * 120, a = rand() * Math.PI * 2, x = Math.cos(a) * r, z = Math.sin(a) * r;
-    if (inFlat(x, z, 3)) continue;
+    if (inFlat(x, z, 3) || riverDist(x, z) < RIVER.bank + L / 2) continue;
     log.position.set(x, heightAt(x, z) + R * 0.6, z);
     log.rotation.set(0, rand() * Math.PI, Math.PI / 2 + (rand() - 0.5) * 0.15);
     log.castShadow = log.receiveShadow = true;

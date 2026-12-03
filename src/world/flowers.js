@@ -1,9 +1,9 @@
 import * as THREE from 'three';
-import { TOMB } from '../config.js';
+import { RIVER, STAIR, TOMB } from '../config.js';
 import { LOW } from '../core/params.js';
 import { fbm, hash2, smooth } from '../core/math.js';
 import { scene } from '../core/renderer.js';
-import { heightAt } from './terrain.js';
+import { heightAt, riverDist } from './terrain.js';
 import { grassUniforms } from './grass.js';
 
 // ---------------------------------------------------------------- lírios-aranha vermelhos (higanbana)
@@ -90,8 +90,10 @@ export const flowers = (() => {
         const x = i * SP + (hash2(i, j) - 0.5) * SP, z = j * SP + (hash2(j + 7, i) - 0.5) * SP;
         if ((x - px) ** 2 + (z - pz) ** 2 > R * R) continue;
         // manchas de flores (mais densas perto da clareira inicial)
-        const d = fbm(x * 0.045 + 100, z * 0.045 - 50) + 0.3 * smooth(22, 6, Math.hypot(x, z)) + 0.45 * smooth(16, 4, Math.hypot(x - TOMB.x, z - TOMB.z));
+        const d = fbm(x * 0.045 + 100, z * 0.045 - 50) + 0.3 * smooth(22, 6, Math.hypot(x, z)) + 0.45 * smooth(16, 4, Math.hypot(x - TOMB.x, z - TOMB.z))
+          + 0.4 * smooth(14, 4, Math.hypot(x - STAIR.x, z - STAIR.z));                        // campo ao pé da escada
         if (d < 0.5 || hash2(i * 3 + 1, j * 5 + 2) > smooth(0.5, 0.7, d) * 0.85) continue;
+        if (riverDist(x, z) < RIVER.half + 0.8) continue;                  // nada dentro d'água
         const sc = 0.75 + hash2(i, j * 3) * 0.55;
         q.setFromEuler(new THREE.Euler((hash2(i, j + 3) - 0.5) * 0.25, hash2(i + 9, j) * 6.28, (hash2(i + 2, j) - 0.5) * 0.25));
         s.set(sc, sc * (0.85 + hash2(j, i + 4) * 0.4), sc);

@@ -4,15 +4,18 @@ import { canvasTex } from '../core/textures.js';
 import { FOG, scene } from '../core/renderer.js';
 
 // Céu: gradiente que termina na cor da névoa no horizonte
-{
-  const sky = new THREE.Mesh(new THREE.SphereGeometry(500, 32, 16), new THREE.ShaderMaterial({
-    side: THREE.BackSide, depthWrite: false, fog: false,
-    uniforms: { top: { value: new THREE.Color('#2a2c30') }, hor: { value: FOG } },
-    vertexShader: 'varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
-    fragmentShader: 'uniform vec3 top; uniform vec3 hor; varying vec3 vP; void main(){ float t = smoothstep(-0.05, 0.55, vP.y); gl_FragColor = vec4(mix(hor, top, t), 1.); }',
-  }));
-  scene.add(sky);
-}
+// uLift (0..1): céu acima das nuvens, quando o andarilho sobe a escada branca
+export const skyDome = new THREE.Mesh(new THREE.SphereGeometry(500, 32, 16), new THREE.ShaderMaterial({
+  side: THREE.BackSide, depthWrite: false, fog: false,
+  uniforms: { top: { value: new THREE.Color('#2a2c30') }, hor: { value: FOG }, uLift: { value: 0 } },
+  vertexShader: 'varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
+  fragmentShader: `uniform vec3 top; uniform vec3 hor; uniform float uLift; varying vec3 vP;
+    void main(){ float t = smoothstep(-0.05, 0.55, vP.y);
+      vec3 c = mix(hor, top, t);
+      c = mix(c, mix(vec3(0.62, 0.63, 0.66), vec3(0.16, 0.17, 0.2), smoothstep(-0.25, 0.6, vP.y)), uLift);   // acima das nuvens
+      gl_FragColor = vec4(c, 1.); }`,
+}));
+scene.add(skyDome);
 
 // Lua grande e brilhante (alimenta o bloom)
 export const moonDir = new THREE.Vector3(-0.35, 0.42, -1).normalize();
@@ -30,7 +33,8 @@ moon.scale.set(110, 110, 1);
 scene.add(moon);
 
 // Luz
-scene.add(new THREE.HemisphereLight('#aab0ba', '#3a3a3c', 1.7));
+export const hemi = new THREE.HemisphereLight('#aab0ba', '#3a3a3c', 1.7);
+scene.add(hemi);
 // luz suave vinda do lado da câmera: mantém o personagem legível
 export const fill = new THREE.DirectionalLight('#d0d4dc', 0.9);
 scene.add(fill, fill.target);

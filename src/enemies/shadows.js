@@ -9,7 +9,8 @@ import { B } from '../player/character.js';
 import { BLADE } from '../player/combat.js';
 import { eyeTex, smokeBurst, smokeTex, sparks } from '../fx/particles.js';
 import { damage } from '../game/health.js';
-import { spawnSoul } from '../game/souls.js';
+import { prog, saveProg, spawnSoul } from '../game/souls.js';
+import { aviso } from '../ui/overlays.js';
 import { inTempleRect, keepOutOfTemple } from '../places/temple.js';
 
 // ---------------------------------------------------------------- inimigos: sombras de olhos vermelhos
@@ -108,6 +109,9 @@ export function hitEnemy(e) {
   smokeBurst.emit(c, 70, 3.5, 1.2, 1.4);
   sparks.emit(c, 40, 6, 1.5, 0.5);
   FX.hitStop = 0.07; FX.shake = 0.12; FX.kills++;
+  prog.kills++; saveProg();
+  const fala = { 10: 'As flores começam a sangrar…', 30: 'O campo inteiro está tingido de vermelho', 60: 'Cada flor carrega uma sombra que você cortou' }[prog.kills];
+  if (fala) aviso(fala, 3500);
   spawnSoul(e.pos);
 }
 // distância entre dois segmentos (lâmina × eixo do corpo)

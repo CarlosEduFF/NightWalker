@@ -53,7 +53,7 @@ import { hero } from './player/character.js';
 import { poseBody } from './player/animation.js';
 import { blendMat } from './player/ik.js';
 import { ATK, CHUDAN, DRAW, RUN_HOLD, TE, TW, applyKatana, armsAndSword, attack, attackBody, drawParams, setGuard, stepAttack, stepDraw, toggleDraw, trail } from './player/combat.js';
-import { updateSouls } from './game/souls.js';
+import { updateSouls, prog } from './game/souls.js';
 import { updateScarf, updateScarfColor } from './player/scarf.js';
 import { nearestInteract } from './systems/interaction.js';
 import { PH, T0, groundAt, insideHall, updateTemple } from './places/temple.js';
@@ -61,6 +61,8 @@ import { updateEnemies } from './enemies/shadows.js';
 import { BOSS, summonBoss, updateBoss } from './enemies/boss.js';
 import { tomb } from './places/tomb.js';
 import { updateRosary } from './player/rosary.js';
+
+const FLOWER_FULL_RED = 60;   // sombras mortas para os lírios ficarem totalmente vermelhos
 import { cam } from './render/camera-rig.js';
 
 // começa com os pés no chão (antes caía da altura 0 até o terreno)
@@ -167,6 +169,7 @@ renderer.setAnimationLoop(() => {
     trail.update(t, ATK.active && ATK.t > TW && ATK.t < TE + 0.04);
     updateEnemies(dt, t, striking);
     updateSouls(dt, t);
+    flowers.bloom(smooth(0, FLOWER_FULL_RED, prog.kills), dt);   // flores avermelham com as sombras mortas
     updateScarf(t, player.vel);
     updateTemple(dt, t);
     tomb.update(t, BOSS.state !== 'none' && BOSS.state !== 'dead');

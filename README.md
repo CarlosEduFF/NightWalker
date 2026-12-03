@@ -70,7 +70,7 @@ src/
 
 ## Progresso salvo
 
-Almas, nível de vida, itens da bolsa (`items`) e melhorias do terço (`terco.rec`, `terco.res`) ficam no `localStorage`
+Almas, total de sombras mortas (`kills`: as flores avermelham até 60), nível de vida, itens da bolsa (`items`) e melhorias do terço (`terco.rec`, `terco.res`) ficam no `localStorage`
 do navegador (chave `nightwalker`). Para zerar, apague os dados do site.
 
 No console do navegador, `window.__nw` expõe `player`, `GAME`, `SHIELD`, `INTERACT` e `keys` para depuração.

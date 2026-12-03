@@ -48,9 +48,16 @@ export const flowers = (() => {
   geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
   geo.setIndex(idx);
   geo.computeVertexNormals();
-  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.75, emissive: '#2a0000' });
+  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.75, emissive: '#000000' });
+  // uBloom: 0 = flores em preto e branco (pétalas brancas, caule escuro) · 1 = lírios vermelhos
+  const bloomU = { value: 0 }, EMISSIVE_RED = new THREE.Color('#2a0000');
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, grassUniforms);
+    sh.uniforms.uBloom = bloomU;
+    sh.fragmentShader = 'uniform float uBloom;\n' + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+      float L = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
+      vec3 pb = vec3(mix(L * 0.8, 0.86, smoothstep(0.1, 0.2, L)));   // pétalas viram branco, caule continua escuro
+      diffuseColor.rgb = mix(pb, diffuseColor.rgb, uBloom);`);
     sh.vertexShader = 'uniform float uTime; uniform vec3 uPlayer;\n' + sh.vertexShader.replace('#include <project_vertex>', `
       vec4 wp = instanceMatrix * vec4(transformed, 1.0);
       vec3 base = vec3(instanceMatrix[3][0], instanceMatrix[3][1], instanceMatrix[3][2]);
@@ -68,6 +75,12 @@ export const flowers = (() => {
   scene.add(mesh);
   const center = new THREE.Vector2(1e9, 1e9), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3();
   return {
+    // avermelha aos poucos até o alvo (0..1), conforme as sombras morrem
+    bloom(target, dt) {
+      if (this.started) bloomU.value += (target - bloomU.value) * Math.min(1, dt * 0.8);
+      else { bloomU.value = target; this.started = true; }      // ao abrir o jogo, já começa na cor certa
+      mat.emissive.copy(EMISSIVE_RED).multiplyScalar(bloomU.value);
+    },
     update(px, pz) {
       if (Math.hypot(px - center.x, pz - center.y) < R * 0.3) return;
       center.set(px, pz);

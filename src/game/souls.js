@@ -9,6 +9,7 @@ import { sparks } from '../fx/particles.js';
 // Cada sombra cortada solta 1 alma. Com almas, a vida máxima sobe: custo 10, 20, 40, 80… (dobra a cada nível).
 export const SAVE_KEY = 'nightwalker';
 export const prog = Object.assign({ souls: 0, level: 0 }, (() => { try { return JSON.parse(localStorage.getItem(SAVE_KEY) || '{}'); } catch { return {}; } })());
+prog.kills = prog.kills || 0;                            // sombras mortas no total (as flores avermelham com isso)
 prog.items = prog.items || {};                          // bolsa: { terco: true }
 prog.terco = Object.assign({ rec: 0, res: 0 }, prog.terco);   // melhorias do terço: recarga e resistência
 export const maxHpFor = (lv) => 100 + 25 * lv;

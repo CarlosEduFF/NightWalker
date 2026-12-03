@@ -9,7 +9,7 @@ import { FX, GAME, HURT, player, SHIELD } from '../game/state.js';
 import { B } from '../player/character.js';
 import { eyeTex, smokeBurst, smokeTex, sparks } from '../fx/particles.js';
 import { damage } from '../game/health.js';
-import { spawnSoul } from '../game/souls.js';
+import { prog, saveProg, spawnSoul } from '../game/souls.js';
 import { aviso, banner } from '../ui/overlays.js';
 import { groundAt, keepOutOfTemple } from '../places/temple.js';
 import { dropTerco } from '../player/rosary.js';
@@ -89,6 +89,7 @@ export function bossDie() {
   const c = BOSS.pos.clone(); c.y += 2;
   smokeBurst.emit(c, 160, 6, 1.5, 2.2); sparks.emit(c, 90, 9, 1.5, 0.8);
   FX.shake = 0.5; FX.hitStop = 0.25;
+  prog.kills += 10; saveProg();                           // o Ikari conta como 10 sombras para as flores
   for (let i = 0; i < 25; i++) spawnSoul(BOSS.pos.clone().add(new V3((rand() - .5) * 2, 0.5 + rand(), (rand() - .5) * 2)), i * 0.08);
   banner('IKARI FOI SILENCIADO', 'a cólera volta a dormir sob a pedra · +25 almas');
   setTimeout(() => dropTerco(new V3(BOSS.pos.x, heightAt(BOSS.pos.x, BOSS.pos.z), BOSS.pos.z)), 1800);   // deixa o terço

@@ -10,7 +10,7 @@ import { eyeTex, smokeBurst, sparks } from '../fx/particles.js';
 import { damage } from '../game/health.js';
 import { prog } from '../game/souls.js';
 import { keepOutOfTemple } from '../places/temple.js';
-import { armGeo, bladeHits, killReward, shadowGeo, shadowMaterial, sheltered, spawnPoint } from './shadows.js';
+import { armGeo, bladeHits, killReward, shadowGeo, shadowMaterial, sheltered, spawnPoint, waveFull } from './shadows.js';
 
 // ---------------------------------------------------------------- sombra rastejante
 // Arrasta-se rente ao chão, entre as flores, e morde os tornozelos (dano e lentidão).
@@ -32,7 +32,7 @@ for (let i = 0; i < N; i++) {
   crawlers.push({ g, mats: [mat, armMat], arms, eyes, pos: new V3(), state: 'off', t: 0, cool: 0, ph: rand() * 6, seed: rand() * 100, yaw: 0 });
 }
 function spawn(c) {
-  c.pos.copy(spawnPoint('rastejante', 14, 34));
+  c.pos.copy(spawnPoint('rastejante', 14, 34, crawlers));
   c.state = 'alive'; c.t = 0; c.cool = 1 + rand(); c.g.visible = true;
   c.mats.forEach((m) => { m.uniforms.uDis.value = 0; }); c.eyes.forEach((s) => s.material.opacity = 1);
 }
@@ -53,7 +53,7 @@ export function updateCrawlers(dt, t, striking) {
     c.mats.forEach((m) => m.uniforms.uTime.value = t);
     if (c.state === 'off') { if (active) spawn(c); else continue; }
     if (c.state === 'dead') { c.t -= dt; if (c.t <= 0) { if (active) spawn(c); else { c.state = 'off'; c.g.visible = false; } } continue; }
-    if (pull && spawnsHere('rastejante') && c.pos.distanceTo(SPAWN.center) > 20) spawn(c);
+    if (pull && spawnsHere('rastejante') && c.pos.distanceTo(SPAWN.center) > 20 && !waveFull('rastejante', crawlers)) spawn(c);
     const to = new V3(player.pos.x - c.pos.x, 0, player.pos.z - c.pos.z), d = to.length(); to.divideScalar(d || 1);
     if (c.state === 'dying') {
       c.t += dt; const k = c.t / 0.5;

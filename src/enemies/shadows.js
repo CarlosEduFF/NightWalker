@@ -16,10 +16,15 @@ import { inTempleRect, keepOutOfTemple } from '../places/temple.js';
 
 // lugares onde as sombras não alcançam o andarilho: templo, caverna, escada do céu
 export const sheltered = () => inTempleRect(player.pos.x, player.pos.z, 1.5) || WORLD.cave || WORLD.sky > 0.15;
-// ponto de nascimento: longe do andarilho, ou perto da lanterna durante uma onda
-export function spawnPoint(kind, near, far) {
-  const c = spawnsHere(kind) ? SPAWN.center : player.pos;
-  const [d0, d1] = spawnsHere(kind) ? [6, 13] : [near, far];
+// ondas das lanternas: no máximo estas criaturas de cada tipo em volta da lanterna ao mesmo tempo
+export const WAVE_CAP = { sombra: 3, rastejante: 1, arqueira: 1 };
+export const nearWave = (list) => (SPAWN.center ? list.filter((o) => o.state === 'alive' && o.pos.distanceTo(SPAWN.center) < 20).length : 0);
+export const waveFull = (kind, list) => nearWave(list) >= (WAVE_CAP[kind] ?? 2);
+// ponto de nascimento: longe do andarilho, ou perto da lanterna durante uma onda (se ainda couber)
+export function spawnPoint(kind, near, far, list = []) {
+  const wave = spawnsHere(kind) && !waveFull(kind, list);
+  const c = wave ? SPAWN.center : player.pos;
+  const [d0, d1] = wave ? [8, 14] : [near, far];
   const a = rand() * Math.PI * 2, d = d0 + rand() * (d1 - d0);
   return new THREE.Vector3(c.x + Math.cos(a) * d, 0, c.z + Math.sin(a) * d);
 }
@@ -91,7 +96,7 @@ export function shadowMaterial(seed, arm) {
 export const enemies = [];
 export const ENEMY_N = LOW ? 8 : 14;
 export function spawnAt(e) {
-  e.pos.copy(params.has('perto') ? spawnPoint('sombra', 2.5, 6.5) : spawnPoint('sombra', 16, 42));   // ?perto: teste
+  e.pos.copy(params.has('perto') ? spawnPoint('sombra', 2.5, 6.5) : spawnPoint('sombra', 16, 42, enemies));   // ?perto: teste
   e.state = 'alive'; e.t = 0; e.lunge = 0; e.grab = 0; e.reach = 0; e.cool = 1 + rand() * 2;
   e.mats.forEach(m => m.uniforms.uDis.value = 0);
   e.group.visible = true; e.group.scale.setScalar(0.9 + rand() * 0.25);
@@ -164,7 +169,7 @@ export function updateEnemies(dt, t, striking) {
   // onda nova numa lanterna: as sombras distantes surgem em volta dela
   if (SPAWN.wave !== lastWave) {
     lastWave = SPAWN.wave;
-    if (spawnsHere('sombra')) for (const e of enemies) if (e.state === 'alive' && e.pos.distanceTo(SPAWN.center) > 20) { spawnAt(e); smokeBurst.emit(e.pos.clone().setY(heightAt(e.pos.x, e.pos.z) + 1), 25, 2.5, 1.5, 1); }
+    if (spawnsHere('sombra')) for (const e of enemies) if (e.state === 'alive' && e.pos.distanceTo(SPAWN.center) > 20 && !waveFull('sombra', enemies)) { spawnAt(e); smokeBurst.emit(e.pos.clone().setY(heightAt(e.pos.x, e.pos.z) + 1), 25, 2.5, 1.5, 1); }
   }
   const safe = sheltered();
   for (const e of enemies) {
@@ -178,7 +183,7 @@ export function updateEnemies(dt, t, striking) {
       e.mats.forEach(m => m.uniforms.uDis.value = Math.min(1, k * 1.2));
       e.group.scale.multiplyScalar(1 + dt * 0.6);
       e.eyes.forEach(s => s.material.opacity = Math.max(0, 1 - k * 2.5));
-      if (k >= 1) { e.state = 'dead'; e.group.visible = false; e.t = 2.5 + rand() * 3; }
+      if (k >= 1) { e.state = 'dead'; e.group.visible = false; e.t = (SPAWN.center ? 6 : 2.5) + rand() * 3; }   // na onda, demoram mais a voltar
     } else {
       if (d > 70) { spawnAt(e); continue; }
       const vel = new THREE.Vector3();

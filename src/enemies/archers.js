@@ -9,7 +9,7 @@ import { eyeTex, smokeBurst, smokeTex, sparks } from '../fx/particles.js';
 import { damage } from '../game/health.js';
 import { prog } from '../game/souls.js';
 import { keepOutOfTemple } from '../places/temple.js';
-import { bladeHits, killReward, shadowGeo, shadowMaterial, sheltered, spawnPoint } from './shadows.js';
+import { bladeHits, killReward, shadowGeo, shadowMaterial, sheltered, spawnPoint, waveFull } from './shadows.js';
 
 // ---------------------------------------------------------------- sombra arqueira
 // Fica longe (13–20 m), estica um arco de fumaça e dispara uma flecha vermelha.
@@ -47,7 +47,7 @@ function fire(a, target) {
   b.life = 2.6; b.back = false; b.owner = a;
 }
 function spawn(a) {
-  a.pos.copy(spawnPoint('arqueira', 20, 38));
+  a.pos.copy(spawnPoint('arqueira', 20, 38, archers));
   a.state = 'alive'; a.t = 0; a.cool = 2 + rand() * 2; a.aim = 0; a.g.visible = true;
   a.mat.uniforms.uDis.value = 0; a.eyes.forEach((s) => s.material.opacity = 1);
 }
@@ -67,7 +67,7 @@ export function updateArchers(dt, t, striking) {
     a.mat.uniforms.uTime.value = t;
     if (a.state === 'off') { if (active) spawn(a); else continue; }
     if (a.state === 'dead') { a.t -= dt; if (a.t <= 0) { if (active) spawn(a); else { a.state = 'off'; a.g.visible = false; } } continue; }
-    if (pull && spawnsHere('arqueira') && a.pos.distanceTo(SPAWN.center) > 22) spawn(a);
+    if (pull && spawnsHere('arqueira') && a.pos.distanceTo(SPAWN.center) > 22 && !waveFull('arqueira', archers)) spawn(a);
     const to = new V3(player.pos.x - a.pos.x, 0, player.pos.z - a.pos.z), d = to.length(); to.divideScalar(d || 1);
     if (a.state === 'dying') {
       a.t += dt; const k = a.t / 0.55;

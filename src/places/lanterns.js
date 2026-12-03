@@ -15,7 +15,7 @@ import { box, glowSprite, part, texStone } from './temple.js';
 // ---------------------------------------------------------------- as quatro lanternas apagadas
 // Reze diante de uma (segure C) para acendê-la. A oração chama uma onda de sombras (os tipos da lanterna);
 // o progresso não se perde se você parar para lutar. Cada lanterna acesa revela um trecho da escada no céu.
-const LIGHT_TIME = 12;   // segundos de oração (nível 0)
+const LIGHT_TIME = 9;    // segundos de oração (nível 0)
 const stone = new THREE.MeshStandardMaterial({ color: '#8d8c88', roughness: 1, map: texStone });
 const paperOff = new THREE.MeshStandardMaterial({ color: '#1c1c1c', roughness: 1, emissive: '#fff4e6', emissiveIntensity: 0 });
 const ringTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); const gr = g.createRadialGradient(64, 64, 40, 64, 64, 64); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.6, 'rgba(255,255,255,.9)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c); })();

@@ -30,6 +30,7 @@
           &nbsp; <kbd>E</kbd>interagir / golpear<br>
           <kbd>arrastar</kbd>girar a câmera &nbsp; <kbd>scroll</kbd>zoom &nbsp;
           <kbd>V</kbd>altar das almas &nbsp; <kbd>Esc</kbd>pausa<br>
+          <kbd>botão direito</kbd><kbd>Q</kbd>segunda mão (toque: usar · segurar: recarregar)<br>
           <span style="color:#777">O cachecol é a sua vida: começa vermelho e
             perde a cor a cada ferida. Cada sombra cortada vale 1 alma.<br>Siga
             a trilha ao norte até o templo; os pergaminhos guardam
@@ -65,10 +66,13 @@
         <div id="lpMsg"></div>
         <div class="lp-botoes"><button id="lpOk">Dizer</button><button
             id="lpSair">Afastar-se</button></div></div></div>
-    <div id="altar" hidden><div class="al-caixa"><div
-          class="al-alma"></div><h2>ALMAS</h2><div id="vidaInfo"></div>
-        <button id="btnUp">Fortalecer</button><br><button
-          id="altarFechar">Fechar · V</button></div></div>
+    <div id="altar" hidden><div class="al-caixa">
+        <div class="al-alma"></div><h2>ALMAS</h2><div class="al-almas" id="altarAlmas"></div>
+        <div class="al-abas"><button data-aba="atributos">Atributos</button><button data-aba="itens">Itens</button></div>
+        <div class="al-painel" id="aba-atributos"></div>
+        <div class="al-painel" id="aba-itens"></div>
+        <button id="altarFechar">Fechar · V</button></div></div>
+    <div id="segunda" hidden><div class="anel"><i></i></div><div class="txt"><span class="nome">terço</span><span class="estado"></span></div></div>
     <div id="score"></div>
     <div id="morte"><div>VOCÊ CAIU<small>Enter ou clique para
           recomeçar</small></div></div>
@@ -78,7 +82,7 @@
       câmera · <b>scroll</b> zoom<br>
       <b>F</b> sacar / guardar a katana · <b>clique</b> golpear · <b>E</b>
       interagir ·
-      <b>R</b> vermelho / P&amp;B puro · <b>V</b> almas · <b>Esc</b> pausa ·
+      <b>botão direito / Q</b> segunda mão · <b>R</b> vermelho / P&amp;B puro · <b>V</b> almas · <b>Esc</b> pausa ·
       <b>H</b> esconder este texto
     </div>
     <script type="module" src="/src/main.js"></script>

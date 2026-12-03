@@ -112,3 +112,44 @@ body.em-menu #bussola { opacity: 0; }
 #altar #btnUp { border-bottom: 1px solid #b3141a; letter-spacing: .1em; text-transform: none; font-size: 21px; color: #eee; padding-bottom: 2px; }
 #altar #btnUp.sem { color: #666; border-color: #444; }
 #load { position: fixed; inset: 0; display: grid; place-items: center; color: #999; font-size: 15px; background: #000; transition: opacity 1.2s; }
+
+/* Altar das Almas: abas Atributos e Itens */
+.al-almas { color: #aaa; letter-spacing: .15em; margin: -8px 0 16px; }
+.al-abas { display: flex; justify-content: center; gap: 28px; margin-bottom: 18px; }
+.al-abas button { margin: 0 !important; padding-bottom: 4px; border-bottom: 1px solid transparent !important; color: #888 !important; }
+.al-abas button.on { color: #eee !important; border-color: #b3141a !important; }
+.al-painel { display: none; min-height: 210px; }
+.al-painel.on { display: block; }
+.at-linha { display: grid; grid-template-columns: 150px 1fr auto; align-items: center; gap: 14px; text-align: left; padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,.08); }
+.at-nome { color: #eee; letter-spacing: .08em; }
+.at-desc { color: #aaa; font-size: 16px; line-height: 1.5; }
+.at-desc small { display: block; color: #6f6f6f; font-size: 14px; }
+.at-linha button { margin: 0 !important; font-size: 15px !important; letter-spacing: .06em !important; text-transform: none !important;
+                   color: #eee !important; border-bottom: 1px solid #b3141a !important; white-space: nowrap; }
+.at-linha button.sem { color: #666 !important; border-color: #444 !important; }
+.at-max { color: #777; font-style: italic; }
+.at-linha.trancada { opacity: .55; }
+.bolsa { display: grid; grid-template-columns: repeat(4, 64px); gap: 10px; justify-content: center; margin-bottom: 16px; }
+.item { width: 64px; height: 64px; border: 1px solid rgba(255,255,255,.15); display: grid; place-items: center; font-size: 12px; color: #bbb; position: relative; }
+.item.on { border-color: #b3141a; box-shadow: 0 0 12px rgba(180,20,26,.35); }
+.item span { position: absolute; bottom: 3px; letter-spacing: .1em; }
+.item-ic.terco { width: 30px; height: 30px; margin-top: -10px; border-radius: 50%; border: 4px dotted #6b4b35; box-shadow: 0 0 10px rgba(255,255,255,.25); }
+.item-det { color: #aaa; font-size: 16px; line-height: 1.6; }
+.item-det b { color: #eee; font-weight: 400; }
+.item-det small { color: #8a8a8a; font-size: 14px; }
+
+/* segunda mão: ícone do terço (canto inferior direito) */
+#segunda { position: fixed; right: 22px; bottom: 18px; display: flex; align-items: center; gap: 12px; color: #ccc; pointer-events: none;
+           font-family: 'Cormorant Garamond', Georgia, serif; text-shadow: 0 1px 3px #000; transition: opacity .8s; z-index: 6; }
+#segunda .anel { width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center;
+                 background: conic-gradient(#d8d8de calc(var(--p, 0) * 1turn), rgba(255,255,255,.1) 0); }
+#segunda .anel i { width: 42px; height: 42px; border-radius: 50%; background: #0c0c0e; box-shadow: inset 0 0 0 5px #0c0c0e, inset 0 0 0 8px #3a2a1f; }
+#segunda .txt { display: flex; flex-direction: column; line-height: 1.2; }
+#segunda .nome { font-size: 16px; letter-spacing: .2em; text-transform: uppercase; }
+#segunda .estado { font-size: 13px; color: #888; letter-spacing: .06em; }
+#segunda.ativo .anel { background: conic-gradient(#e3202a calc(var(--p, 0) * 1turn), rgba(255,255,255,.1) 0); box-shadow: 0 0 16px rgba(227,32,42,.6); }
+#segunda.pronto .anel { box-shadow: 0 0 12px rgba(255,255,255,.35); }
+#segunda.rezando .anel { animation: reza .6s infinite alternate; }
+#segunda.vazio { opacity: .6; }
+@keyframes reza { to { box-shadow: 0 0 18px rgba(255,255,255,.7); } }
+body.em-menu #segunda { opacity: 0; }

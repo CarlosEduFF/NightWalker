@@ -1,0 +1,207 @@
+import * as THREE from 'three';
+import { LOW, params } from '../core/params.js';
+import { clamp, lerp, rand } from '../core/math.js';
+import { mergeGeoms } from '../core/geometry.js';
+import { scene } from '../core/renderer.js';
+import { heightAt } from '../world/terrain.js';
+import { FX, GAME, HURT, player } from '../game/state.js';
+import { B } from '../player/character.js';
+import { BLADE } from '../player/combat.js';
+import { eyeTex, smokeBurst, smokeTex, sparks } from '../fx/particles.js';
+import { damage } from '../game/health.js';
+import { spawnSoul } from '../game/souls.js';
+import { inTempleRect, keepOutOfTemple } from '../places/temple.js';
+
+// ---------------------------------------------------------------- inimigos: sombras de olhos vermelhos
+
+export const shadowGeo = (() => {
+  const pr = [[0, 1.86], [0.08, 1.84], [0.125, 1.76], [0.12, 1.66], [0.085, 1.58], [0.1, 1.53], [0.27, 1.44], [0.25, 1.2],
+    [0.18, 0.95], [0.21, 0.65], [0.28, 0.32], [0.34, 0.08], [0.2, 0.0]].map(([r, y]) => new THREE.Vector2(r, y));
+  const g = new THREE.LatheGeometry(pr, 28); g.scale(1, 1, 0.62); return g;
+})();
+// Braço longo e fino que sai do ombro em +Z, com quatro garras na ponta
+export const armGeo = (() => {
+  const parts = [];
+  const a = new THREE.CylinderGeometry(0.022, 0.065, 0.62, 8, 5); a.rotateX(Math.PI / 2); a.translate(0, 0, 0.31); parts.push(a);
+  const wrist = new THREE.SphereGeometry(0.04, 8, 6); wrist.scale(1.3, 0.7, 1.2); wrist.translate(0, 0, 0.63); parts.push(wrist);
+  for (let i = 0; i < 4; i++) {
+    const f = new THREE.ConeGeometry(0.011, 0.2, 5); f.rotateX(Math.PI / 2); f.translate(0, 0, 0.1);
+    f.rotateX(0.35 + (i === 0 ? -0.5 : 0)); f.rotateY((i - 1.5) * 0.32); f.translate((i - 1.5) * 0.02, 0, 0.65);
+    parts.push(f);
+  }
+  return mergeGeoms(parts);
+})();
+export function shadowMaterial(seed, arm) {
+  return new THREE.ShaderMaterial({
+    transparent: true, fog: true, side: THREE.DoubleSide,
+    uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uTime: { value: 0 }, uSeed: { value: seed }, uDis: { value: 0 }, uArm: { value: arm ? 1 : 0 }, uFlash: { value: 0 } }]),
+    vertexShader: `
+      uniform float uTime; uniform float uSeed; uniform float uDis; uniform float uArm;
+      varying vec3 vN; varying vec3 vV; varying float vY;
+      #include <fog_pars_vertex>
+      void main() {
+        vec3 p = position; float t = uTime * 2.2 + uSeed * 10.0;
+        float along = mix(p.y, p.z * 2.0, uArm);
+        float k = sin(along * 7.0 + t) * 0.035 + sin(along * 13.0 - t * 1.7 + atan(p.x, p.z) * 3.0) * 0.025;
+        float low = (1.0 - smoothstep(0.0, 0.7, p.y)) * (1.0 - uArm);   // a base se desfaz em fiapos
+        k += low * (sin(atan(p.x, p.z) * 5.0 + t * 1.3) * 0.08 + 0.05);
+        k *= mix(1.0, 0.35, uArm);
+        p += normal * k * (1.0 + uDis * 3.0);
+        p.y += low * sin(atan(p.x, p.z) * 4.0 + t) * 0.06;
+        vY = mix(p.y, 1.0, uArm);
+        vec4 mvPosition = modelViewMatrix * vec4(p, 1.0);
+        vN = normalize(normalMatrix * normal); vV = -mvPosition.xyz;
+        gl_Position = projectionMatrix * mvPosition;
+        #include <fog_vertex>
+      }`,
+    fragmentShader: `
+      uniform float uTime; uniform float uDis; uniform float uFlash; varying vec3 vN; varying vec3 vV; varying float vY;
+      #include <fog_pars_fragment>
+      float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+      void main() {
+        float fres = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 1.4);
+        float a = (1.0 - fres * 0.8) * smoothstep(0.0, 0.55, vY);
+        float n = h(floor(gl_FragCoord.xy / 3.0) + floor(uTime * 12.0));
+        a *= step(uDis, n * 0.9 + 0.05) * (1.0 - uDis * 0.5);      // dissolve em grão ao morrer
+        if (a < 0.02) discard;
+        gl_FragColor = vec4(mix(vec3(0.012), vec3(0.75, 0.05, 0.04), uFlash), a * 0.96);
+        #include <fog_fragment>
+      }`,
+  });
+}
+export const enemies = [];
+export const ENEMY_N = LOW ? 8 : 14;
+export function spawnAt(e) {
+  const a = rand() * Math.PI * 2, d = params.has('perto') ? 2.5 + rand() * 4 : 16 + rand() * 26;   // ?perto: teste
+  e.pos.set(player.pos.x + Math.cos(a) * d, 0, player.pos.z + Math.sin(a) * d);
+  e.state = 'alive'; e.t = 0; e.lunge = 0; e.grab = 0; e.reach = 0; e.cool = 1 + rand() * 2;
+  e.mats.forEach(m => m.uniforms.uDis.value = 0);
+  e.group.visible = true; e.group.scale.setScalar(0.9 + rand() * 0.25);
+  e.eyes.forEach(s => s.material.opacity = 1);
+}
+for (let i = 0; i < ENEMY_N; i++) {
+  const group = new THREE.Group(), seed = rand();
+  const mat = shadowMaterial(seed, false), armMat = shadowMaterial(seed + 0.3, true);
+  const body = new THREE.Mesh(shadowGeo, mat); body.renderOrder = 2; group.add(body);
+  const arms = [-1, 1].map((s) => {
+    const pivot = new THREE.Group(); pivot.position.set(s * 0.24, 1.42, 0.02);
+    const m = new THREE.Mesh(armGeo, armMat); m.renderOrder = 2; pivot.add(m); group.add(pivot);
+    return pivot;
+  });
+  const eyes = [-1, 1].map((s) => {
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: eyeTex, color: new THREE.Color(4, 0.25, 0.18), blending: THREE.AdditiveBlending, depthWrite: false, fog: false, transparent: true }));
+    sp.scale.set(0.11, 0.075, 1); sp.position.set(s * 0.045, 1.71, 0.085); sp.renderOrder = 3; group.add(sp); return sp;
+  });
+  const SN = 26, spos = new Float32Array(SN * 3), sgeo = new THREE.BufferGeometry();
+  sgeo.setAttribute('position', new THREE.BufferAttribute(spos, 3));
+  const smoke = new THREE.Points(sgeo, new THREE.PointsMaterial({ map: smokeTex, color: '#080808', size: 0.5, transparent: true, opacity: 0.55, depthWrite: false }));
+  smoke.frustumCulled = false; group.add(smoke);
+  const sseed = Array.from({ length: SN }, () => [rand() * 6.28, rand(), 0.15 + rand() * 0.25, 0.4 + rand()]);
+  scene.add(group);
+  const e = { group, mats: [mat, armMat], arms, eyes, sgeo, spos, sseed, seed: rand() * 100, pos: new THREE.Vector3(), orbit: rand() < 0.5 ? -1 : 1, state: 'alive', t: 0, lunge: 0, grab: 0, reach: 0, cool: 0 };
+  spawnAt(e);
+  enemies.push(e);
+}
+export function hitEnemy(e) {
+  e.state = 'dying'; e.t = 0; e.grab = 0;
+  const c = e.pos.clone(); c.y += 1.0;
+  smokeBurst.emit(c, 70, 3.5, 1.2, 1.4);
+  sparks.emit(c, 40, 6, 1.5, 0.5);
+  FX.hitStop = 0.07; FX.shake = 0.12; FX.kills++;
+  spawnSoul(e.pos);
+}
+// distância entre dois segmentos (lâmina × eixo do corpo)
+export function segDist(p1, q1, p2, q2) {
+  const d1 = q1.clone().sub(p1), d2 = q2.clone().sub(p2), r = p1.clone().sub(p2);
+  const a = d1.dot(d1), e = d2.dot(d2), f = d2.dot(r);
+  const c = d1.dot(r), b = d1.dot(d2), den = a * e - b * b;
+  let s = den > 1e-8 ? clamp((b * f - c * e) / den, 0, 1) : 0;
+  let t = (b * s + f) / e;
+  if (t < 0) { t = 0; s = clamp(-c / a, 0, 1); } else if (t > 1) { t = 1; s = clamp((b - c) / a, 0, 1); }
+  return p1.clone().addScaledVector(d1, s).distanceTo(p2.clone().addScaledVector(d2, t));
+}
+
+export function updateEnemies(dt, t, striking) {
+  let segs = [];
+  if (B.Espada) {
+    const m = B.Espada.matrixWorld;
+    const cur = [new THREE.Vector3(0, 0, -0.1).applyMatrix4(m), new THREE.Vector3(0, 0, -0.4).applyMatrix4(m), new THREE.Vector3(0, 0, -0.72).applyMatrix4(m)];
+    if (striking) {
+      segs.push([cur[0], cur[2]]);
+      if (BLADE.prev) segs.push([BLADE.prev[0], BLADE.prev[2]], [BLADE.prev[2], cur[2]], [BLADE.prev[1], cur[1]]);
+    }
+    BLADE.prev = cur;
+  }
+  const airborne = player.pos.y - heightAt(player.pos.x, player.pos.z) > 0.6;
+  let grabbing = 0;
+  const holding = enemies.filter(o => o.grab > 0).length;   // no máximo 2 agarram ao mesmo tempo
+  for (const e of enemies) {
+    e.mats.forEach(m => m.uniforms.uTime.value = t);
+    if (e.state === 'dead') { e.t -= dt; if (e.t <= 0) spawnAt(e); continue; }
+    const to = new THREE.Vector3(player.pos.x - e.pos.x, 0, player.pos.z - e.pos.z), d = to.length();
+    to.divideScalar(d || 1);
+    if (e.state === 'dying') {
+      e.t += dt;
+      const k = e.t / 0.55;
+      e.mats.forEach(m => m.uniforms.uDis.value = Math.min(1, k * 1.2));
+      e.group.scale.multiplyScalar(1 + dt * 0.6);
+      e.eyes.forEach(s => s.material.opacity = Math.max(0, 1 - k * 2.5));
+      if (k >= 1) { e.state = 'dead'; e.group.visible = false; e.t = 2.5 + rand() * 3; }
+    } else {
+      if (d > 70) { spawnAt(e); continue; }
+      const vel = new THREE.Vector3();
+      if (e.grab > 0) {
+        // agarrando: grudado na frente do andarilho, causando dano contínuo
+        e.grab -= dt; grabbing++;
+        e.pos.set(player.pos.x - to.x * 0.75, e.pos.y, player.pos.z - to.z * 0.75);
+        damage(9 * dt);
+        if (e.grab <= 0 || airborne || GAME.dead) { e.grab = 0; e.cool = 2 + rand() * 2; e.pos.addScaledVector(to, -1.4); }
+      } else if (d < 30 && !GAME.dead && GAME.mode === 'play' && !inTempleRect(player.pos.x, player.pos.z, 1.5)) {
+        e.cool -= dt;
+        if (e.lunge > 0) { e.lunge -= dt; vel.copy(to).multiplyScalar(9); }
+        else {
+          // aproxima e circula a ~1.7 m (ao alcance da lâmina), depois avança para agarrar
+          const ang = Math.atan2(-to.x, -to.z) + e.orbit * 0.7;
+          const goal = new THREE.Vector3(player.pos.x + Math.sin(ang) * 1.7, 0, player.pos.z + Math.cos(ang) * 1.7);
+          vel.copy(goal).sub(e.pos).setY(0);
+          const L = vel.length(); vel.multiplyScalar(Math.min(2.6, L * 2) / (L || 1));
+          if (e.cool < 0 && d < 2.6) { e.lunge = 0.3; e.cool = 2.2 + rand() * 2.5; }
+        }
+        if (e.lunge > 0 && d < 0.9 && !airborne && holding < 2) { e.lunge = 0; e.grab = 1.1; damage(6); FX.shake = Math.max(FX.shake, 0.12); }
+      } else vel.set(Math.sin(t * 0.3 + e.seed), 0, Math.cos(t * 0.27 + e.seed)).multiplyScalar(0.6);
+      for (const o of enemies) if (o !== e && o.state === 'alive') {
+        const dx = e.pos.x - o.pos.x, dz = e.pos.z - o.pos.z, dd = Math.hypot(dx, dz);
+        if (dd < 1.1 && dd > 1e-3) { vel.x += dx / dd * 2; vel.z += dz / dd * 2; }
+      }
+      e.pos.addScaledVector(vel, dt);
+      keepOutOfTemple(e.pos);
+      if (striking) {
+        const a0 = new THREE.Vector3(e.pos.x, e.pos.y + 0.35, e.pos.z), a1 = new THREE.Vector3(e.pos.x, e.pos.y + 1.8, e.pos.z);
+        if (segs.some(([p, q]) => segDist(p, q, a0, a1) < 0.42)) { hitEnemy(e); continue; }
+      }
+      e.group.rotation.y = Math.atan2(to.x, to.z);
+    }
+    // braços: pendem e ondulam de longe; esticam e apontam para o peito do andarilho quando perto
+    const want = e.grab > 0 || e.lunge > 0 ? 1 : d < 4 ? 0.75 : 0.12;
+    e.reach = lerp(e.reach, want, 1 - Math.exp(-dt * 6));
+    const pitchToChest = Math.atan2((e.pos.y + 1.42) - (player.pos.y + 1.2), Math.max(0.3, d));
+    e.arms.forEach((arm, i) => {
+      const s = i ? 1 : -1, wob = Math.sin(t * 3 + e.seed + i * 2) * 0.12;
+      arm.rotation.set(lerp(1.35 + wob, pitchToChest + wob * 0.4 + (e.grab > 0 ? Math.sin(t * 12 + i) * 0.08 : 0), e.reach),
+        lerp(s * 0.25, -s * 0.22, e.reach), s * 0.1);
+      arm.scale.set(1, 1, 1 + 0.35 * e.reach + (e.lunge > 0 || e.grab > 0 ? 0.3 : 0));
+    });
+    e.pos.y = heightAt(e.pos.x, e.pos.z) + 0.05 + Math.sin(t * 2 + e.seed) * 0.06;
+    e.group.position.copy(e.pos);
+    for (let i = 0; i < e.sseed.length; i++) {
+      const [a0, h0, r0, sp] = e.sseed[i], hh = (h0 + t * 0.12 * sp) % 1, a = a0 + t * sp * 0.6;
+      e.spos[i * 3] = Math.cos(a) * (r0 + hh * 0.15); e.spos[i * 3 + 1] = hh * 1.9; e.spos[i * 3 + 2] = Math.sin(a) * (r0 + hh * 0.15) * 0.7;
+    }
+    e.sgeo.attributes.position.needsUpdate = true;
+  }
+  GAME.slow = grabbing ? Math.max(0.25, 0.55 - 0.15 * (grabbing - 1)) : 1;     // agarrado: anda devagar
+  smokeBurst.update(dt, 2.5, 0.8);
+  sparks.update(dt, 3, -3);
+  HURT.v = Math.max(0, HURT.v - dt * 1.6);
+  if (!GAME.dead && GAME.time - GAME.lastHurt > 5) GAME.hp = Math.min(GAME.maxHp, GAME.hp + 3 * dt);   // regenera devagar
+}

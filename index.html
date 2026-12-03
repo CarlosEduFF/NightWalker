@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>NightWalker</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300&display=swap"
+      rel="stylesheet">
+  </head>
+  <body>
+    <div id="load">NightWalker</div>
+    <div id="menu" class="on">
+      <div>
+        <div class="seal">夜</div>
+        <h1>Night<i>Walker</i></h1>
+        <div class="sub">夜 歩 き</div>
+        <div class="linha"></div>
+        <nav>
+          <button data-a="jogar" id="btnJogar">Jogar</button>
+          <button data-a="recomecar" class="so-pausa">Recomeçar</button>
+          <button data-a="controles">Controles</button>
+          <button data-a="opcoes">Opções</button>
+        </nav>
+        <div class="panel" id="p-controles">
+          <kbd>W A S D</kbd>andar &nbsp; <kbd>Shift</kbd>correr &nbsp;
+          <kbd>Espaço</kbd>pular<br>
+          <kbd>F</kbd>sacar / guardar a katana &nbsp; <kbd>clique</kbd>golpear
+          &nbsp; <kbd>E</kbd>interagir / golpear<br>
+          <kbd>arrastar</kbd>girar a câmera &nbsp; <kbd>scroll</kbd>zoom &nbsp;
+          <kbd>V</kbd>altar das almas &nbsp; <kbd>Esc</kbd>pausa<br>
+          <span style="color:#777">O cachecol é a sua vida: começa vermelho e
+            perde a cor a cada ferida. Cada sombra cortada vale 1 alma.<br>Siga
+            a trilha ao norte até o templo; os pergaminhos guardam
+            segredos.</span>
+        </div>
+        <div class="panel" id="p-opcoes">
+          Vermelho: <button id="optRed">ligado</button><br>
+          Qualidade: <button id="optQual">alta</button>
+        </div>
+      </div>
+      <div class="rodape">um andarilho · uma lâmina · a noite</div>
+    </div>
+    <div id="bussola"><div id="bussolaPonto"></div></div>
+    <div id="prompt"><kbd>E</kbd><span id="promptLabel"></span></div>
+    <div id="aviso"></div>
+    <div id="banner"></div>
+    <div id="chefe"><div class="nome">怒 IKARI <small>a cólera que não
+          dorme</small></div><div class="barra"><div
+          id="chefeFill"></div></div></div>
+    <div id="leitor" hidden><div class="fundo"></div>
+      <div class="kj"><div class="kj-rod"></div>
+        <div class="kj-body"><div class="kj-mount"><div class="kj-band"></div>
+            <div class="kj-paper"><div class="kj-num"></div><h2
+                class="kj-title"></h2><div class="kj-text"></div><div
+                class="kj-seal">詩心</div></div>
+            <div class="kj-band"></div></div></div>
+        <div class="kj-rod bottom"></div></div>
+      <div class="dica">clique ou E para enrolar</div></div>
+    <div id="lapide" hidden><div class="lp-caixa"><div class="lp-kanji">怒</div>
+        <p>A pedra está fria. Algo sob ela espera ouvir palavras.</p>
+        <input id="lpInput" autocomplete="off" spellcheck="false"
+          placeholder="escreva a mensagem…">
+        <div id="lpMsg"></div>
+        <div class="lp-botoes"><button id="lpOk">Dizer</button><button
+            id="lpSair">Afastar-se</button></div></div></div>
+    <div id="altar" hidden><div class="al-caixa"><div
+          class="al-alma"></div><h2>ALMAS</h2><div id="vidaInfo"></div>
+        <button id="btnUp">Fortalecer</button><br><button
+          id="altarFechar">Fechar · V</button></div></div>
+    <div id="score"></div>
+    <div id="morte"><div>VOCÊ CAIU<small>Enter ou clique para
+          recomeçar</small></div></div>
+    <div id="hud">
+      <b>W A S D</b> andar · <b>Shift</b> correr · <b>Espaço</b> pular ·
+      <b>arrastar o mouse</b>
+      câmera · <b>scroll</b> zoom<br>
+      <b>F</b> sacar / guardar a katana · <b>clique</b> golpear · <b>E</b>
+      interagir ·
+      <b>R</b> vermelho / P&amp;B puro · <b>V</b> almas · <b>Esc</b> pausa ·
+      <b>H</b> esconder este texto
+    </div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

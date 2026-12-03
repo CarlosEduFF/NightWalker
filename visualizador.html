@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <title>NightWalker — visualizador do personagem</title>
+  <style>
+    html, body { margin: 0; height: 100%; background: #1a1a1d; overflow: hidden; font-family: system-ui, sans-serif; }
+    #info { position: fixed; left: 12px; bottom: 12px; color: #aaa; font-size: 13px; line-height: 1.5; background: #0008; padding: 8px 12px; border-radius: 6px; }
+    #info b { color: #ddd; }
+    label { cursor: pointer; user-select: none; }
+  </style>
+</head>
+<body>
+  <div id="info">
+    <b>Arrastar</b>: girar · <b>Scroll</b>: zoom · <b>Botão direito</b>: mover<br>
+    <label><input type="checkbox" id="spin" checked> girar sozinho</label> ·
+    <label><input type="checkbox" id="draw"> sacar a espada</label> ·
+    <label><input type="checkbox" id="walk"> animar caminhada</label><br>
+    Arraste outro .glb para a janela para abri-lo.
+  </div>
+  <script type="module" src="/src/visualizador.js"></script>
+</body>
+</html>

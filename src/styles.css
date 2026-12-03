@@ -1,0 +1,114 @@
+/* NightWalker: interface (menu, HUD, pergaminho, lápide, altar) */
+html, body { margin: 0; height: 100%; background: #000; overflow: hidden; font-family: Georgia, serif; }
+canvas { display: block; }
+#hud { position: fixed; left: 16px; bottom: 14px; color: #bbb; font-size: 13px; line-height: 1.6; letter-spacing: .02em;
+       text-shadow: 0 1px 3px #000; pointer-events: none; transition: opacity 1.5s; }
+#hud b { color: #eee; font-weight: normal; }
+#score { position: fixed; left: 18px; top: 14px; color: #e6e6e6; font-size: 22px; letter-spacing: .05em; text-shadow: 0 1px 3px #000; pointer-events: none; display: flex; align-items: center; gap: 10px; }
+#score small { font-size: 13px; color: #999; letter-spacing: .1em; }
+#score .alma { width: 12px; height: 12px; border-radius: 50%; background: #fff; box-shadow: 0 0 10px 3px rgba(255,255,255,.7), 0 0 22px 6px rgba(200,200,220,.35); }
+#morte { position: fixed; inset: 0; display: grid; place-items: center; text-align: center; color: #ddd; font-size: 44px; letter-spacing: .35em;
+         background: radial-gradient(ellipse at center, rgba(40,0,0,.25), rgba(0,0,0,.88)); opacity: 0; transition: opacity 1.6s; pointer-events: none; }
+#morte small { display: block; margin-top: 18px; font-size: 14px; letter-spacing: .12em; color: #999; }
+#morte.on { opacity: 1; }
+#menu { position: fixed; inset: 0; z-index: 10; display: flex; align-items: center; padding-left: 9vw;
+        background: linear-gradient(90deg, rgba(0,0,0,.86) 0%, rgba(0,0,0,.6) 36%, rgba(0,0,0,0) 68%);
+        opacity: 0; pointer-events: none; transition: opacity .9s; color: #ddd;
+        font-family: 'Cormorant Garamond', Georgia, serif; }
+#menu.on { opacity: 1; pointer-events: auto; }
+#menu .seal { display: inline-grid; place-items: center; width: 48px; height: 48px; background: #a3121a; color: #f3e9e4;
+              font-size: 28px; border-radius: 3px; transform: rotate(-5deg); box-shadow: 0 0 24px rgba(170,10,20,.45); margin-bottom: 18px; }
+#menu h1 { font-size: clamp(54px, 7.4vw, 112px); font-weight: 300; letter-spacing: .06em; margin: 0; line-height: .95; color: #f0f0f0; }
+#menu h1 i { font-style: italic; color: #cfcfcf; }
+#menu .sub { letter-spacing: 1.1em; color: #7d7d7d; font-size: 15px; margin-top: 14px; }
+#menu .linha { width: 240px; height: 1px; background: linear-gradient(90deg, #b3141a, transparent); margin: 30px 0 26px; }
+#menu nav button { display: block; background: none; border: 0; color: #a9a9a9; font: inherit; font-size: 25px; letter-spacing: .22em;
+                   text-transform: uppercase; padding: 7px 0; cursor: pointer; position: relative; transition: color .2s, letter-spacing .3s; }
+#menu nav button::before { content: ''; position: absolute; left: -30px; top: 52%; width: 16px; height: 2px; background: #c4161d;
+                           transform: scaleX(0); transform-origin: left; transition: transform .25s; }
+#menu nav button:hover, #menu nav button:focus-visible { color: #fff; letter-spacing: .26em; outline: none; }
+#menu nav button:hover::before, #menu nav button:focus-visible::before { transform: scaleX(1); }
+#menu nav button.so-pausa { display: none; }
+#menu.pausa nav button.so-pausa { display: block; }
+#menu .panel { display: none; margin-top: 22px; color: #9d9d9d; font-size: 17px; line-height: 2; }
+#menu .panel.on { display: block; }
+#menu kbd { display: inline-block; min-width: 18px; text-align: center; border: 1px solid #555; border-radius: 3px; padding: 0 7px;
+            font-family: inherit; font-size: 14px; color: #e0e0e0; margin-right: 10px; }
+#menu .panel button { background: none; border: 0; border-bottom: 1px solid #444; color: #ddd; font: inherit; font-size: 17px; cursor: pointer; padding: 0 2px; }
+#menu .panel button:hover { color: #fff; border-color: #c4161d; }
+#menu #btnUp { margin-top: 10px; font-size: 19px; letter-spacing: .08em; border-bottom: 1px solid #b3141a; }
+#menu #btnUp.sem { color: #666; border-color: #444; }
+#menu #btnUp.nega { animation: nega .35s; }
+@keyframes nega { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+#menu .rodape { position: fixed; right: 3vw; bottom: 3vh; font-size: 13px; letter-spacing: .2em; color: #666; }
+body.em-menu #score, body.em-menu #hud { opacity: 0 !important; }
+#score, #hud { transition: opacity .8s; }
+[hidden] { display: none !important; }
+/* bússola: linha no topo que brilha em vermelho na direção do chefe (ou da lápide) */
+#bussola { position: fixed; left: 50%; top: 12px; transform: translateX(-50%); width: min(520px, 46vw); height: 1px; background: rgba(255,255,255,.22);
+           pointer-events: none; z-index: 6; transition: background .25s, box-shadow .25s, opacity .8s; }
+#bussola.mira { background: #e3202a; box-shadow: 0 0 6px 1px rgba(227,32,42,.9), 0 0 18px 3px rgba(200,20,30,.55); }
+#bussolaPonto { position: absolute; top: -3px; width: 7px; height: 7px; margin-left: -3.5px; border-radius: 50%; background: #e3202a;
+                box-shadow: 0 0 8px 2px rgba(227,32,42,.8); }
+body.em-menu #bussola { opacity: 0; }
+#prompt { position: fixed; left: 50%; bottom: 13vh; transform: translateX(-50%); color: #e8e8e8; font: 18px 'Cormorant Garamond', Georgia, serif; letter-spacing: .12em;
+          opacity: 0; transition: opacity .25s; pointer-events: none; text-shadow: 0 1px 4px #000; display: flex; gap: 10px; align-items: center; z-index: 6; }
+#prompt.on { opacity: 1; }
+#prompt kbd { border: 1px solid #aaa; border-radius: 3px; padding: 0 8px; font-family: inherit; }
+#aviso { position: fixed; left: 50%; top: 22vh; transform: translateX(-50%); color: #ddd; font: italic 24px 'Cormorant Garamond', Georgia, serif; letter-spacing: .1em;
+         opacity: 0; transition: opacity .6s; pointer-events: none; text-shadow: 0 2px 8px #000; z-index: 6; white-space: nowrap; }
+#aviso.on { opacity: 1; }
+#banner { position: fixed; inset: 0; display: grid; place-items: center; text-align: center; color: #eee; font: 300 46px 'Cormorant Garamond', Georgia, serif; letter-spacing: .3em;
+          opacity: 0; transition: opacity 1.2s; pointer-events: none; text-shadow: 0 0 30px rgba(0,0,0,.9); z-index: 7; }
+#banner small { display: block; font-size: 16px; letter-spacing: .15em; color: #aaa; margin-top: 14px; }
+#banner.on { opacity: 1; }
+#chefe { position: fixed; left: 50%; top: 4vh; transform: translateX(-50%); width: min(560px, 70vw); text-align: center; color: #ddd; font-family: 'Cormorant Garamond', Georgia, serif;
+         opacity: 0; transition: opacity 1s; pointer-events: none; z-index: 6; }
+#chefe.on { opacity: 1; }
+#chefe .nome { font-size: 22px; letter-spacing: .3em; margin-bottom: 8px; text-shadow: 0 1px 4px #000; }
+#chefe .nome small { font-size: 13px; letter-spacing: .15em; color: #999; margin-left: 10px; }
+#chefe .barra { height: 6px; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.3); }
+#chefeFill { height: 100%; width: 100%; background: linear-gradient(90deg, #4d070b, #c4161d); box-shadow: 0 0 10px rgba(200,20,30,.7); transition: width .15s; }
+#leitor { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; opacity: 0; transition: opacity .5s; cursor: pointer; }
+#leitor.on { opacity: 1; }
+#leitor .fundo { position: absolute; inset: 0; background: radial-gradient(ellipse 50% 60% at 50% 45%, rgba(40,41,44,.55), transparent 75%), rgba(3,3,4,.82); }
+#leitor .kj { position: relative; width: min(560px, 92vw); display: flex; flex-direction: column; align-items: center; filter: drop-shadow(0 30px 50px rgba(0,0,0,.85)); }
+.kj-rod { height: 14px; width: 100%; border-radius: 3px; background: linear-gradient(180deg, #4a423c 0%, #1d1917 38%, #0b0909 70%, #241f1c 100%); position: relative; z-index: 2; }
+.kj-rod.bottom { width: calc(100% + 40px); height: 22px; border-radius: 11px; }
+.kj-body { width: 100%; height: 0; overflow: hidden; }
+.kj-mount { padding: 40px 24px 44px; background: linear-gradient(180deg, #2c0c0e, #1d0809); }
+.kj-band { height: 10px; background: linear-gradient(180deg, #4a1518, #2c0c0e); }
+.kj-paper { position: relative; padding: 38px clamp(20px, 6vw, 54px) 46px; color: #1b1917; text-align: center; font-family: 'Cormorant Garamond', Georgia, serif;
+            background: radial-gradient(ellipse 120% 90% at 50% 40%, transparent 55%, rgba(120,104,80,.22) 100%), #ece6d6; }
+.kj-num { font-size: 13px; letter-spacing: .3em; color: rgba(27,25,23,.55); }
+.kj-title { font-weight: 400; font-size: 28px; margin: 8px 0 24px; letter-spacing: .06em; }
+.kj-text span { display: block; font-size: 20px; line-height: 1.7; opacity: 0; transform: translateY(5px); transition: opacity .9s ease, transform .9s ease; transition-delay: calc(var(--i) * 140ms); }
+.kj-text span.stanza { height: .8em; }
+.kj-text span.senha { color: #9b1117; font-style: italic; font-size: 24px; }
+#leitor.inked .kj-text span { opacity: 1; transform: none; }
+.kj-seal { position: absolute; right: 20px; bottom: 16px; width: 40px; height: 40px; background: #a3121a; color: #f3e9e4; display: grid; place-items: center; font-size: 15px;
+           border-radius: 3px; transform: rotate(-6deg); opacity: 0; transition: opacity .8s 1.4s; }
+#leitor.inked .kj-seal { opacity: .9; }
+#leitor .dica { position: absolute; bottom: 4vh; left: 0; right: 0; text-align: center; color: #888; font: 14px 'Cormorant Garamond', Georgia, serif; letter-spacing: .15em; }
+#lapide, #altar { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; background: radial-gradient(ellipse at center, rgba(30,0,0,.35), rgba(0,0,0,.86));
+                  opacity: 0; transition: opacity .45s; font-family: 'Cormorant Garamond', Georgia, serif; color: #ddd; }
+#lapide.on, #altar.on { opacity: 1; }
+.lp-caixa, .al-caixa { text-align: center; width: min(520px, 90vw); }
+#altar { background: radial-gradient(ellipse at center, rgba(8,8,10,.94) 0%, rgba(0,0,0,.92) 60%, rgba(0,0,0,.96) 100%); }
+#lapide { background: radial-gradient(ellipse at center, rgba(20,0,0,.82), rgba(0,0,0,.93)); }
+.lp-kanji { font-size: 76px; color: #c4161d; text-shadow: 0 0 24px rgba(220,20,20,.6); font-family: 'Shippori Mincho', 'Yu Mincho', serif; }
+.lp-caixa p { color: #9a9a9a; font-size: 18px; letter-spacing: .06em; }
+#lpInput { width: 100%; margin-top: 18px; background: transparent; border: 0; border-bottom: 1px solid #555; color: #eee; font: italic 24px 'Cormorant Garamond', Georgia, serif;
+           text-align: center; padding: 8px; outline: none; }
+#lpInput:focus { border-color: #b3141a; }
+#lpMsg { min-height: 24px; margin-top: 12px; color: #9a9a9a; font-style: italic; }
+.lp-botoes button, #altar button { background: none; border: 0; color: #bbb; font: inherit; font-size: 18px; letter-spacing: .2em; text-transform: uppercase; margin: 14px 16px 0; cursor: pointer; }
+.lp-botoes button:hover, #altar button:hover { color: #fff; }
+.nega { animation: nega .35s; }
+.al-alma { width: 22px; height: 22px; border-radius: 50%; background: #fff; margin: 0 auto 18px; box-shadow: 0 0 18px 6px rgba(255,255,255,.6), 0 0 40px 14px rgba(200,200,220,.25); }
+.al-caixa h2 { font-weight: 300; font-size: 40px; letter-spacing: .35em; margin: 0 0 18px; }
+#vidaInfo { font-size: 18px; line-height: 2; color: #aaa; }
+#vidaInfo b { color: #eee; font-weight: 400; }
+#altar #btnUp { border-bottom: 1px solid #b3141a; letter-spacing: .1em; text-transform: none; font-size: 21px; color: #eee; padding-bottom: 2px; }
+#altar #btnUp.sem { color: #666; border-color: #444; }
+#load { position: fixed; inset: 0; display: grid; place-items: center; color: #999; font-size: 15px; background: #000; transition: opacity 1.2s; }

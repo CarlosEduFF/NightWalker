@@ -4,14 +4,32 @@ import { clamp, lerp, rand } from '../core/math.js';
 import { mergeGeoms } from '../core/geometry.js';
 import { scene } from '../core/renderer.js';
 import { heightAt } from '../world/terrain.js';
-import { FX, GAME, HURT, player, SHIELD } from '../game/state.js';
+import { FX, GAME, HURT, SPAWN, WORLD, player, SHIELD, spawnsHere } from '../game/state.js';
 import { B } from '../player/character.js';
 import { BLADE } from '../player/combat.js';
+import { inSweep } from '../player/skills.js';
 import { eyeTex, smokeBurst, smokeTex, sparks } from '../fx/particles.js';
 import { damage } from '../game/health.js';
 import { prog, saveProg, spawnSoul } from '../game/souls.js';
 import { aviso } from '../ui/overlays.js';
 import { inTempleRect, keepOutOfTemple } from '../places/temple.js';
+
+// lugares onde as sombras não alcançam o andarilho: templo, caverna, escada do céu
+export const sheltered = () => inTempleRect(player.pos.x, player.pos.z, 1.5) || WORLD.cave || WORLD.sky > 0.15;
+// ponto de nascimento: longe do andarilho, ou perto da lanterna durante uma onda
+export function spawnPoint(kind, near, far) {
+  const c = spawnsHere(kind) ? SPAWN.center : player.pos;
+  const [d0, d1] = spawnsHere(kind) ? [6, 13] : [near, far];
+  const a = rand() * Math.PI * 2, d = d0 + rand() * (d1 - d0);
+  return new THREE.Vector3(c.x + Math.cos(a) * d, 0, c.z + Math.sin(a) * d);
+}
+// recompensa de uma morte: almas, contagem das flores e as falas do campo
+export function killReward(pos, souls = 1, kills = 1) {
+  prog.kills += kills; saveProg();
+  const fala = { 10: 'As flores começam a sangrar…', 30: 'O campo inteiro está tingido de vermelho', 60: 'Cada flor carrega uma sombra que você cortou' }[prog.kills];
+  if (fala) aviso(fala, 3500);
+  for (let i = 0; i < souls; i++) spawnSoul(pos, i * 0.08);
+}
 
 // ---------------------------------------------------------------- inimigos: sombras de olhos vermelhos
 
@@ -73,8 +91,7 @@ export function shadowMaterial(seed, arm) {
 export const enemies = [];
 export const ENEMY_N = LOW ? 8 : 14;
 export function spawnAt(e) {
-  const a = rand() * Math.PI * 2, d = params.has('perto') ? 2.5 + rand() * 4 : 16 + rand() * 26;   // ?perto: teste
-  e.pos.set(player.pos.x + Math.cos(a) * d, 0, player.pos.z + Math.sin(a) * d);
+  e.pos.copy(params.has('perto') ? spawnPoint('sombra', 2.5, 6.5) : spawnPoint('sombra', 16, 42));   // ?perto: teste
   e.state = 'alive'; e.t = 0; e.lunge = 0; e.grab = 0; e.reach = 0; e.cool = 1 + rand() * 2;
   e.mats.forEach(m => m.uniforms.uDis.value = 0);
   e.group.visible = true; e.group.scale.setScalar(0.9 + rand() * 0.25);
@@ -109,11 +126,24 @@ export function hitEnemy(e) {
   smokeBurst.emit(c, 70, 3.5, 1.2, 1.4);
   sparks.emit(c, 40, 6, 1.5, 0.5);
   FX.hitStop = 0.07; FX.shake = 0.12; FX.kills++;
-  prog.kills++; saveProg();
-  const fala = { 10: 'As flores começam a sangrar…', 30: 'O campo inteiro está tingido de vermelho', 60: 'Cada flor carrega uma sombra que você cortou' }[prog.kills];
-  if (fala) aviso(fala, 3500);
-  spawnSoul(e.pos);
+  killReward(e.pos);
 }
+// segmentos da lâmina neste quadro (o corte acompanha o arco); os outros inimigos reaproveitam BLADE.segs
+export function bladeSegments(striking) {
+  const segs = [];
+  if (B.Espada) {
+    const m = B.Espada.matrixWorld;
+    const cur = [new THREE.Vector3(0, 0, -0.1).applyMatrix4(m), new THREE.Vector3(0, 0, -0.4).applyMatrix4(m), new THREE.Vector3(0, 0, -0.72).applyMatrix4(m)];
+    if (striking) {
+      segs.push([cur[0], cur[2]]);
+      if (BLADE.prev) segs.push([BLADE.prev[0], BLADE.prev[2]], [BLADE.prev[2], cur[2]], [BLADE.prev[1], cur[1]]);
+    }
+    BLADE.prev = cur;
+  }
+  BLADE.segs = segs;
+  return segs;
+}
+export const bladeHits = (a0, a1, r) => (BLADE.segs || []).some(([p, q]) => segDist(p, q, a0, a1) < r);
 // distância entre dois segmentos (lâmina × eixo do corpo)
 export function segDist(p1, q1, p2, q2) {
   const d1 = q1.clone().sub(p1), d2 = q2.clone().sub(p2), r = p1.clone().sub(p2);
@@ -125,20 +155,18 @@ export function segDist(p1, q1, p2, q2) {
   return p1.clone().addScaledVector(d1, s).distanceTo(p2.clone().addScaledVector(d2, t));
 }
 
+let lastWave = 0;
 export function updateEnemies(dt, t, striking) {
-  let segs = [];
-  if (B.Espada) {
-    const m = B.Espada.matrixWorld;
-    const cur = [new THREE.Vector3(0, 0, -0.1).applyMatrix4(m), new THREE.Vector3(0, 0, -0.4).applyMatrix4(m), new THREE.Vector3(0, 0, -0.72).applyMatrix4(m)];
-    if (striking) {
-      segs.push([cur[0], cur[2]]);
-      if (BLADE.prev) segs.push([BLADE.prev[0], BLADE.prev[2]], [BLADE.prev[2], cur[2]], [BLADE.prev[1], cur[1]]);
-    }
-    BLADE.prev = cur;
-  }
+  bladeSegments(striking);
   const airborne = player.pos.y - heightAt(player.pos.x, player.pos.z) > 0.6;
   let grabbing = 0;
   const holding = enemies.filter(o => o.grab > 0).length;   // no máximo 2 agarram ao mesmo tempo
+  // onda nova numa lanterna: as sombras distantes surgem em volta dela
+  if (SPAWN.wave !== lastWave) {
+    lastWave = SPAWN.wave;
+    if (spawnsHere('sombra')) for (const e of enemies) if (e.state === 'alive' && e.pos.distanceTo(SPAWN.center) > 20) { spawnAt(e); smokeBurst.emit(e.pos.clone().setY(heightAt(e.pos.x, e.pos.z) + 1), 25, 2.5, 1.5, 1); }
+  }
+  const safe = sheltered();
   for (const e of enemies) {
     e.mats.forEach(m => m.uniforms.uTime.value = t);
     if (e.state === 'dead') { e.t -= dt; if (e.t <= 0) spawnAt(e); continue; }
@@ -161,7 +189,7 @@ export function updateEnemies(dt, t, striking) {
         e.pos.set(player.pos.x - to.x * 0.75, e.pos.y, player.pos.z - to.z * 0.75);
         damage(9 * dt);
         if (e.grab <= 0 || airborne || GAME.dead) { e.grab = 0; e.cool = 2 + rand() * 2; e.pos.addScaledVector(to, -1.4); }
-      } else if (d < 30 && !GAME.dead && GAME.mode === 'play' && !inTempleRect(player.pos.x, player.pos.z, 1.5)) {
+      } else if (d < 30 && !GAME.dead && GAME.mode === 'play' && !safe) {
         e.cool -= dt;
         if (e.lunge > 0) { e.lunge -= dt; vel.copy(to).multiplyScalar(9); }
         else {
@@ -173,8 +201,11 @@ export function updateEnemies(dt, t, striking) {
           if (e.cool < 0 && d < 2.6) { e.lunge = 0.3; e.cool = 2.2 + rand() * 2.5; }
         }
         if (e.lunge > 0 && d < 0.9 && !airborne && holding < 2) {
-          if (SHIELD.active) { damage(6); e.lunge = 0; e.cool = 2.5; e.pos.addScaledVector(to, -1.8); }   // bate no escudo e é repelida
-          else { e.lunge = 0; e.grab = 1.1; damage(6); FX.shake = Math.max(FX.shake, 0.12); }
+          const r = damage(6, e.pos.clone().addScaledVector(to, 0.5).setY(player.pos.y + 1.2));
+          if (r === 'aparou') { hitEnemy(e); continue; }                                          // aparada: se desfaz
+          e.lunge = 0; e.cool = 2.5;
+          if (r === 'escudo') e.pos.addScaledVector(to, -1.8);                                    // bate no escudo e é repelida
+          else if (r === 'dano') { e.grab = 1.1; FX.shake = Math.max(FX.shake, 0.12); }           // agarrou
         }
       } else vel.set(Math.sin(t * 0.3 + e.seed), 0, Math.cos(t * 0.27 + e.seed)).multiplyScalar(0.6);
       for (const o of enemies) if (o !== e && o.state === 'alive') {
@@ -183,10 +214,8 @@ export function updateEnemies(dt, t, striking) {
       }
       e.pos.addScaledVector(vel, dt);
       keepOutOfTemple(e.pos);
-      if (striking) {
-        const a0 = new THREE.Vector3(e.pos.x, e.pos.y + 0.35, e.pos.z), a1 = new THREE.Vector3(e.pos.x, e.pos.y + 1.8, e.pos.z);
-        if (segs.some(([p, q]) => segDist(p, q, a0, a1) < 0.42)) { hitEnemy(e); continue; }
-      }
+      if (striking && bladeHits(new THREE.Vector3(e.pos.x, e.pos.y + 0.35, e.pos.z), new THREE.Vector3(e.pos.x, e.pos.y + 1.8, e.pos.z), 0.42)) { hitEnemy(e); continue; }
+      if (inSweep(e.pos)) { hitEnemy(e); continue; }
       e.group.rotation.y = Math.atan2(to.x, to.z);
     }
     // braços: pendem e ondulam de longe; esticam e apontam para o peito do andarilho quando perto
@@ -207,7 +236,8 @@ export function updateEnemies(dt, t, striking) {
     }
     e.sgeo.attributes.position.needsUpdate = true;
   }
-  GAME.slow = grabbing ? Math.max(0.25, 0.55 - 0.15 * (grabbing - 1)) : 1;     // agarrado: anda devagar
+  HURT.slowT = Math.max(0, HURT.slowT - dt);
+  GAME.slow = grabbing ? Math.max(0.25, 0.55 - 0.15 * (grabbing - 1)) : HURT.slowT > 0 ? 0.5 : 1;     // agarrado ou mordido: anda devagar
   smokeBurst.update(dt, 2.5, 0.8);
   sparks.update(dt, 3, -3);
   HURT.v = Math.max(0, HURT.v - dt * 1.6);

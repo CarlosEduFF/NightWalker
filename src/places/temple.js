@@ -6,9 +6,11 @@ import { scene } from '../core/renderer.js';
 import { FLAT, heightAt } from '../world/terrain.js';
 import { colliders } from '../world/colliders.js';
 import { INTERACT, player } from '../game/state.js';
-import { SCROLLS } from './scrolls.js';
+import { gainFragment } from '../game/phase.js';
+import { SCROLLS, VERSE_SCROLL } from './scrolls.js';
 import { interactables } from '../systems/interaction.js';
 import { openScroll } from '../ui/reader.js';
+import { aviso } from '../ui/overlays.js';
 
 // ---------------------------------------------------------------- templo (詩庫), torii, tōrō e a lápide
 // Inspirado no templo do Pohemia: plataforma de pedra, escadaria, seis pilares, portas de papel,
@@ -18,11 +20,18 @@ export const PH = 1.05;                                         // altura da pla
 
 export function inTempleRect(x, z, m = 0) { const lx = x - T0.x, lz = z - T0.z; return Math.abs(lx) < 10 + m && lz > -7 - m && lz < 8.75 + m; }
 export function insideHall(x, z) { const lx = x - T0.x, lz = z - T0.z; return Math.abs(lx) < 7.9 && lz > -5.4 && lz < 4.45; }
-// chão caminhável: terreno, plataforma e degraus
-export function groundAt(x, z) {
-  const h = heightAt(x, z), lx = x - T0.x, lz = z - T0.z;
-  if (Math.abs(lx) <= 10 && lz >= -7 && lz <= 7) return Math.max(h, T0.y + PH);
-  if (Math.abs(lx) <= 2.6 && lz > 7 && lz <= 8.75) return Math.max(h, T0.y + Math.min(5, Math.ceil((8.75 - lz) / 0.35)) * 0.21);
+// chão caminhável: terreno, plataforma e degraus do templo, mais as superfícies de outros lugares:
+// groundLayers: (x, z) => altura ou null (ponte, escada branca, plataforma do portão). Só valem se
+//   estiverem abaixo dos pés (y + 0.55): dá para passar por baixo da escada sem subir nela.
+// groundOverride.fn: substitui o chão inteiro (a caverna sob o poço).
+export const groundLayers = [], groundOverride = { fn: null };
+export function groundAt(x, z, y) {
+  if (groundOverride.fn) { const o = groundOverride.fn(x, z); if (o !== null) return o; }
+  let h = heightAt(x, z);
+  const lx = x - T0.x, lz = z - T0.z;
+  if (Math.abs(lx) <= 10 && lz >= -7 && lz <= 7) h = Math.max(h, T0.y + PH);
+  else if (Math.abs(lx) <= 2.6 && lz > 7 && lz <= 8.75) h = Math.max(h, T0.y + Math.min(5, Math.ceil((8.75 - lz) / 0.35)) * 0.21);
+  if (y !== undefined) for (const f of groundLayers) { const s = f(x, z); if (s !== null && s > h && s <= y + 0.55) h = s; }
   return h;
 }
 // santuário: as sombras não entram no templo
@@ -236,7 +245,8 @@ export function hipRoof(hw, hd, eaveY, height, upturn, thick = 0.38) {
     const mat = new THREE.MeshStandardMaterial({ color: '#d9d5c9', roughness: 0.85, emissive: '#ffffff', emissiveIntensity: 0.05 });
     const mesh = part(specialGeo, mat, x, y, sz + 0.08, temple, false);     // um pouco para fora dos outros
     part(tieGeo, M_redLamp, x, y, sz + 0.25, temple, false);
-    const it = { pos: new V3(T0.x + x, T0.y + PH, T0.z - 4.2), r: 0.55, label: 'abrir o pergaminho de cordão vermelho', action: () => openScroll(idx), mesh };
+    const it = { pos: new V3(T0.x + x, T0.y + PH, T0.z - 4.2), r: 0.55, label: 'abrir o pergaminho de cordão vermelho', mesh,
+      action: () => { openScroll(idx); if (idx === VERSE_SCROLL && gainFragment(0)) setTimeout(() => aviso('O começo do verso: «A cólera…»', 3500), 2600); } };
     interactables.push(it); temple.userData.shelfScrolls.push(it);
   });
   // luz quente do salão (lanternas de chão, andon)

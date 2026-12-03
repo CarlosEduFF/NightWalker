@@ -9,12 +9,13 @@ import { prog, saveProg } from '../game/souls.js';
 import { aviso, banner } from '../ui/overlays.js';
 import { interactables } from '../systems/interaction.js';
 
-// ---------------------------------------------------------------- Terço de Ikari (habilidade de segunda mão)
-// Cai do Ikari derrotado. Botão direito (ou Q), toque rápido: ergue um escudo que aguenta alguns golpes.
-// Vazio, segure o botão para rezar e recarregar. Recarga e resistência melhoram no Altar das Almas.
+// ---------------------------------------------------------------- Terço de Ikari: o Escudo de Bênção (segunda mão)
+// Cai do Ikari derrotado. Botão direito (ou Q): ergue um escudo que aguenta alguns golpes.
+// Depois de usado, o terço se recarrega sozinho com o tempo. Recarga e resistência melhoram no Altar das Almas.
+// (A oração é outra habilidade, sem relação com o terço: player/prayer.js.)
 export const TERCO_MAX_LV = 4;
-export const tercoHits = () => 2 + prog.terco.res;                              // golpes que o escudo aguenta
-export const tercoRecharge = () => Math.max(1.5, 5 - 0.85 * prog.terco.rec);    // segundos rezando para recarregar
+export const tercoHits = () => 2 + prog.terco.res;                               // golpes que o escudo aguenta
+export const tercoRecharge = () => Math.max(6, 18 - 3 * prog.terco.rec);         // segundos para recarregar
 export const tercoCost = (kind) => (kind === 'rec' ? 15 : 20) * Math.pow(2, prog.terco[kind]);
 
 SHIELD.owned = !!prog.items.terco;
@@ -65,7 +66,7 @@ function pickTerco() {
   prog.items.terco = true; saveProg();
   SHIELD.owned = true; SHIELD.charged = true; SHIELD.active = false;
   sparks.emit(player.pos.clone().add(new V3(0, 1.2, 0)), 30, 3, 1.5, 0.6);
-  banner('TERÇO DE IKARI', 'segunda mão · botão direito (ou Q) ergue um escudo · segure para rezar e recarregar', 6000);
+  banner('TERÇO DE IKARI', 'segunda mão · botão direito (ou Q) ergue o Escudo de Bênção', 6000);
 }
 
 // ---- escudo: bolha translúcida (fresnel) e contas orbitando, uma por golpe restante
@@ -90,31 +91,23 @@ const orbit = Array.from({ length: 8 }, () => {
 });
 let handBeads = null, op = 0;
 
-// ---- entrada (botão direito / Q): toque ativa, segurar reza
-export function shieldDown() { if (SHIELD.owned) { SHIELD.holding = true; SHIELD.holdT = 0; } }
-export function shieldUp() {
-  if (!SHIELD.holding) return;
-  SHIELD.holding = false;
-  if (SHIELD.holdT < 0.25) tapShield();
-}
-function tapShield() {
-  if (SHIELD.active) return;
-  if (!SHIELD.charged) { aviso('O terço está vazio — segure o botão direito (ou Q) para rezar'); return; }
-  SHIELD.active = true; SHIELD.charged = false; SHIELD.hits = tercoHits(); SHIELD.flash = 0.6;
+// ---- entrada (botão direito / Q): ergue o escudo, se o terço estiver carregado
+export function useShield() {
+  if (!SHIELD.owned || SHIELD.active) return;
+  if (!SHIELD.charged) { aviso(`O terço ainda se recarrega… ${Math.ceil(tercoRecharge() - SHIELD.charge)} s`); return; }
+  SHIELD.active = true; SHIELD.charged = false; SHIELD.charge = 0; SHIELD.hits = tercoHits(); SHIELD.flash = 0.6;
   sparks.emit(player.pos.clone().add(new V3(0, 1.1, 0)), 16, 2.5, 1, 0.4);
 }
 
 export function updateRosary(dt, t) {
-  // rezar: segurar com o terço vazio enche a carga
-  if (SHIELD.holding) SHIELD.holdT += dt;
-  SHIELD.praying = SHIELD.owned && SHIELD.holding && SHIELD.holdT > 0.25 && !SHIELD.charged && !SHIELD.active;
-  if (SHIELD.praying) {
+  // recarga: com o escudo desfeito, o terço volta a encher sozinho
+  if (SHIELD.owned && !SHIELD.charged && !SHIELD.active) {
     SHIELD.charge += dt;
     if (SHIELD.charge >= tercoRecharge()) {
       SHIELD.charged = true; SHIELD.charge = 0; SHIELD.flash = 0.5;
       aviso('O terço está carregado'); sparks.emit(player.pos.clone().add(new V3(0, 1.2, 0)), 20, 2, 1.5, 0.5);
     }
-  } else SHIELD.charge = Math.max(0, SHIELD.charge - dt * 2);
+  }
   // escudo partido (o dano é absorvido em game/health.js)
   if (SHIELD.broke) {
     SHIELD.broke = 0;
@@ -134,10 +127,9 @@ export function updateRosary(dt, t) {
     const a = t * 1.6 + (i / Math.max(1, SHIELD.hits)) * Math.PI * 2;
     s.position.set(player.pos.x + Math.cos(a) * 0.95, player.pos.y + 1.15 + Math.sin(t * 3 + i) * 0.08, player.pos.z + Math.sin(a) * 0.95);
   });
-  // o terço pendurado na mão esquerda; brilha ao rezar e quando está carregado
+  // o terço pendurado na mão esquerda; brilha de leve quando está carregado
   if (SHIELD.owned && !handBeads && B.Hand_L) { handBeads = beadLoop(0.035, 18, 0.009, 0.4); handBeads.position.set(0.0, -0.1, 0.02); B.Hand_L.add(handBeads); }
-  const glowK = SHIELD.praying ? 0.6 + 0.4 * Math.sin(t * 10) : SHIELD.charged ? 0.25 + 0.1 * Math.sin(t * 2) : 0;
-  beadMat.emissiveIntensity = glowK;
+  beadMat.emissiveIntensity = SHIELD.active ? 0.5 : SHIELD.charged ? 0.25 + 0.1 * Math.sin(t * 2) : 0;
   // item no chão flutuando
   if (drop) { drop.beads.rotation.y += dt * 1.2; drop.beads.position.y = 1.2 + Math.sin(t * 2) * 0.08; drop.beam.material.opacity = 0.05 + 0.025 * Math.sin(t * 3); }
   updateHud();
@@ -148,11 +140,11 @@ const hud = document.getElementById('segunda');
 function updateHud() {
   hud.hidden = !SHIELD.owned;
   if (!SHIELD.owned) return;
-  const st = SHIELD.active ? 'ativo' : SHIELD.charged ? 'pronto' : SHIELD.praying ? 'rezando' : 'vazio';
+  const st = SHIELD.active ? 'ativo' : SHIELD.charged ? 'pronto' : 'vazio';
   hud.className = st;
   hud.style.setProperty('--p', SHIELD.active ? SHIELD.hits / tercoHits() : SHIELD.charged ? 1 : SHIELD.charge / tercoRecharge());
   hud.querySelector('.estado').textContent =
-    st === 'ativo' ? `escudo · ${SHIELD.hits}` : st === 'pronto' ? 'pronto · botão direito' : st === 'rezando' ? 'rezando…' : 'segure para rezar';
+    st === 'ativo' ? `bênção · ${SHIELD.hits}` : st === 'pronto' ? 'pronto · botão direito' : `recarregando · ${Math.ceil(tercoRecharge() - SHIELD.charge)} s`;
 }
 
 // teste: ?terco já começa com o item; ?terco=chao faz o item cair perto

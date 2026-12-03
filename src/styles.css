@@ -153,3 +153,48 @@ body.em-menu #bussola { opacity: 0; }
 #segunda.vazio { opacity: .6; }
 @keyframes reza { to { box-shadow: 0 0 18px rgba(255,255,255,.7); } }
 body.em-menu #segunda { opacity: 0; }
+
+/* fala do monge, diário, capítulo II, lanterna, cortina */
+#fala { position: fixed; left: 0; right: 0; bottom: 7vh; z-index: 20; display: flex; justify-content: center; opacity: 0; transition: opacity .4s;
+        font-family: 'Cormorant Garamond', Georgia, serif; color: #ddd; cursor: pointer; }
+#fala.on { opacity: 1; }
+.fl-caixa { width: min(720px, 90vw); padding: 22px 30px 16px; background: linear-gradient(180deg, rgba(8,8,10,.9), rgba(0,0,0,.94)); border-top: 1px solid rgba(255,255,255,.18); }
+#fala .nome { font-size: 15px; letter-spacing: .25em; color: #e9e9f2; text-shadow: 0 0 12px rgba(220,225,255,.6); margin-bottom: 10px; }
+#fala .texto { font-size: 22px; line-height: 1.55; }
+#fala .texto.in { animation: falaIn .6s ease; }
+@keyframes falaIn { from { opacity: 0; transform: translateY(4px); } }
+#fala .dica { text-align: right; font-size: 13px; color: #777; letter-spacing: .15em; margin-top: 10px; }
+#diario, #capitulo { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; opacity: 0; transition: opacity .45s;
+                     font-family: 'Cormorant Garamond', Georgia, serif; color: #ddd; background: radial-gradient(ellipse at center, rgba(10,10,12,.92), rgba(0,0,0,.96)); }
+#diario.on, #capitulo.on { opacity: 1; }
+.di-caixa { width: min(560px, 90vw); text-align: center; }
+.di-kanji { display: inline-grid; place-items: center; width: 42px; height: 42px; background: #a3121a; color: #f3e9e4; font-size: 24px; border-radius: 3px; transform: rotate(-5deg); }
+.di-caixa h2 { font-weight: 300; font-size: 38px; letter-spacing: .35em; margin: 14px 0 2px; }
+.di-sub { color: #888; letter-spacing: .15em; margin-bottom: 18px; }
+.lista { list-style: none; padding: 0; margin: 0 0 10px; text-align: left; }
+.lista li { display: flex; gap: 14px; padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,.08); font-size: 19px; }
+.lista li small { display: block; color: #8a8a8a; font-size: 15px; }
+.lista li small .acesa { color: #eee; }
+.lista .marca { flex: none; width: 12px; height: 12px; margin-top: 7px; border: 1px solid #777; transform: rotate(45deg); }
+.lista li.ok .marca { background: #c4161d; border-color: #c4161d; box-shadow: 0 0 8px rgba(200,20,30,.7); }
+.lista li.ok b { color: #999; text-decoration: line-through; text-decoration-color: #c4161d; }
+.lista b { font-weight: 400; color: #eee; }
+#diario button, #capitulo button { background: none; border: 0; color: #bbb; font: inherit; font-size: 18px; letter-spacing: .2em; text-transform: uppercase; margin: 14px 16px 0; cursor: pointer; }
+#diario button:hover, #capitulo button:hover { color: #fff; }
+#capitulo { background: radial-gradient(ellipse at center, rgba(250,248,245,.97), rgba(220,218,215,.98)); color: #1b1917; }
+.cap-caixa { text-align: center; }
+.cap-kanji { font-size: 96px; color: #a3121a; letter-spacing: .1em; font-family: 'Shippori Mincho', 'Yu Mincho', serif; }
+.cap-caixa h2 { font-weight: 300; font-size: 44px; letter-spacing: .4em; margin: 6px 0; }
+.cap-caixa p { font-size: 24px; font-style: italic; margin: 0 0 8px; }
+.cap-caixa small { color: #777; letter-spacing: .2em; }
+#capitulo button { color: #555; } #capitulo button:hover { color: #a3121a; }
+#lanterna { position: fixed; left: 50%; bottom: 20vh; transform: translateX(-50%); width: 260px; text-align: center; color: #ddd; z-index: 6; pointer-events: none;
+            font-family: 'Cormorant Garamond', Georgia, serif; text-shadow: 0 1px 4px #000; }
+#lanterna .nome { letter-spacing: .2em; font-size: 16px; }
+#lanterna .barra { height: 3px; margin: 8px 0 6px; background: rgba(255,255,255,.15); }
+#lanterna .barra i { display: block; height: 100%; width: calc(var(--p, 0) * 100%); background: #f2efe8; box-shadow: 0 0 10px rgba(255,250,235,.8); }
+#lanterna .dica { font-size: 14px; color: #999; font-style: italic; }
+#fade { position: fixed; inset: 0; z-index: 30; background: #000; opacity: 0; pointer-events: none; transition: opacity .6s; }
+#fade.on { opacity: 1; }
+.item-ic.verso { width: 14px; height: 34px; margin-top: -10px; background: #e4dfd2; box-shadow: 0 0 10px rgba(255,255,255,.25); border-top: 3px solid #a3121a; }
+body.em-menu #lanterna { opacity: 0; }

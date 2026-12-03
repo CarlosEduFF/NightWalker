@@ -5,7 +5,7 @@ import { canvasTex } from '../core/textures.js';
 import { scene } from '../core/renderer.js';
 import { heightAt } from '../world/terrain.js';
 import { colliders } from '../world/colliders.js';
-import { FX, GAME, HURT, player, SHIELD } from '../game/state.js';
+import { FX, GAME, HURT, player } from '../game/state.js';
 import { B } from '../player/character.js';
 import { eyeTex, smokeBurst, smokeTex, sparks } from '../fx/particles.js';
 import { damage } from '../game/health.js';
@@ -13,6 +13,7 @@ import { prog, saveProg, spawnSoul } from '../game/souls.js';
 import { aviso, banner } from '../ui/overlays.js';
 import { groundAt, keepOutOfTemple } from '../places/temple.js';
 import { dropTerco } from '../player/rosary.js';
+import { inSweep } from '../player/skills.js';
 import { segDist, shadowMaterial } from './shadows.js';
 
 // ---------------------------------------------------------------- chefe: Ikari (怒), o gorila da cólera
@@ -84,12 +85,17 @@ export function summonBoss() {
   crack.position.set(BOSS.pos.x, heightAt(BOSS.pos.x, BOSS.pos.z) + 0.03, BOSS.pos.z);
   bossUI(true); aviso('O chão se abre…', 2500);
 }
+export function hurtBoss(n) {
+  if (BOSS.inv > 0 || BOSS.hp <= 0) return;
+  BOSS.hp -= n; BOSS.inv = 0.16; BOSS.flash = 1; FX.hitStop = Math.max(FX.hitStop, 0.05); FX.shake = Math.max(FX.shake, 0.1);
+  if (BOSS.hp <= 0) bossDie();
+}
 export function bossDie() {
   BOSS.state = 'dying'; BOSS.t = 0;
   const c = BOSS.pos.clone(); c.y += 2;
   smokeBurst.emit(c, 160, 6, 1.5, 2.2); sparks.emit(c, 90, 9, 1.5, 0.8);
   FX.shake = 0.5; FX.hitStop = 0.25;
-  prog.kills += 10; saveProg();                           // o Ikari conta como 10 sombras para as flores
+  prog.kills += 10; prog.ikari = true; saveProg();       // o Ikari conta como 10 sombras para as flores
   for (let i = 0; i < 25; i++) spawnSoul(BOSS.pos.clone().add(new V3((rand() - .5) * 2, 0.5 + rand(), (rand() - .5) * 2)), i * 0.08);
   banner('IKARI FOI SILENCIADO', 'a cólera volta a dormir sob a pedra · +25 almas');
   setTimeout(() => dropTerco(new V3(BOSS.pos.x, heightAt(BOSS.pos.x, BOSS.pos.z), BOSS.pos.z)), 1800);   // deixa o terço
@@ -121,7 +127,13 @@ export function updateBoss(dt, t, striking) {
   const fwd = new V3(Math.sin(BOSS.yaw), 0, Math.cos(BOSS.yaw));
   const airborne = player.pos.y - groundAt(player.pos.x, player.pos.z) > 0.7;
   const face = (rate) => { let dy = Math.atan2(to.x, to.z) - BOSS.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); BOSS.yaw += dy * Math.min(1, rate * dt); };
-  const hitPlayer = (dmg, push) => { if (GAME.dead) return; const sh = SHIELD.active; damage(dmg); FX.shake = Math.max(FX.shake, 0.3); player.pos.addScaledVector(to, sh ? push * 0.3 : push); };
+  const hitPlayer = (dmg, push) => {
+    if (GAME.dead) return;
+    const r = damage(dmg, player.pos.clone().addScaledVector(to, -0.4).setY(player.pos.y + 1.3));
+    if (r === 'aparou') { hurtBoss(2); return; }                       // aparado: o golpe volta contra ele
+    if (r === 'esquiva') return;
+    FX.shake = Math.max(FX.shake, 0.3); player.pos.addScaledVector(to, r === 'escudo' ? push * 0.3 : push);
+  };
   let P = walkPose(BOSS.ph, 0, t), rise = 0, k = 1 - Math.exp(-dt * 10);
   switch (BOSS.state) {
     case 'rise': {
@@ -206,20 +218,18 @@ export function updateBoss(dt, t, striking) {
   gor.g.position.set(BOSS.pos.x, BOSS.pos.y + rise, BOSS.pos.z);
   gor.g.rotation.y = BOSS.yaw;
   // lâmina × corpo do gorila
+  const vulnerable = BOSS.state === 'chase' || BOSS.state === 'slam' || BOSS.state === 'swipe' || BOSS.state === 'charge' || BOSS.state === 'roar';
   if (B.Espada) {
     const m = B.Espada.matrixWorld;
     const cur = [new V3(0, 0, -0.1).applyMatrix4(m), new V3(0, 0, -0.72).applyMatrix4(m)];
-    if (striking && BOSS.inv <= 0 && (BOSS.state === 'chase' || BOSS.state === 'slam' || BOSS.state === 'swipe' || BOSS.state === 'charge' || BOSS.state === 'roar')) {
+    if (striking && BOSS.inv <= 0 && vulnerable) {
       const a0 = BOSS.pos.clone().add(new V3(0, 0.8 * BS, 0)), a1 = BOSS.pos.clone().add(new V3(0, 3.0 * BS, 0));
       const segs = [[cur[0], cur[1]]]; if (prevBossBlade) segs.push([prevBossBlade[1], cur[1]], [prevBossBlade[0], prevBossBlade[1]]);
-      if (segs.some(([p, q]) => segDist(p, q, a0, a1) < 1.15 * BS)) {
-        BOSS.hp--; BOSS.inv = 0.16; BOSS.flash = 1; FX.hitStop = Math.max(FX.hitStop, 0.05); FX.shake = Math.max(FX.shake, 0.1);
-        sparks.emit(cur[1], 18, 5, 1.2, 0.4); smokeBurst.emit(cur[1], 8, 2, 1, 0.8);
-        if (BOSS.hp <= 0) bossDie();
-      }
+      if (segs.some(([p, q]) => segDist(p, q, a0, a1) < 1.15 * BS)) { hurtBoss(1); sparks.emit(cur[1], 18, 5, 1.2, 0.4); smokeBurst.emit(cur[1], 8, 2, 1, 0.8); }
     }
     prevBossBlade = cur;
   }
+  if (vulnerable && inSweep(BOSS.pos, 1.5)) { BOSS.inv = 0; hurtBoss(4); }   // o saque carregado corta fundo
   document.getElementById('chefeFill').style.width = (100 * Math.max(0, BOSS.hp) / BOSS.max) + '%';
   for (let i = 0; i < gor.sseed.length; i++) {
     const [a0, h0, r0, sp] = gor.sseed[i], hh = (h0 + t * 0.1 * sp) % 1, a = a0 + t * sp * 0.5;

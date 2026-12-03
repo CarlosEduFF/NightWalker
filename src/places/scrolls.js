@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------- os seis pergaminhos de cordão vermelho
-// Um deles guarda a senha da lápide; outro diz onde ela está.
+// Um deles guarda o começo do verso da lápide (rasgado em três); outro diz onde a lápide está.
 export const SCROLLS = [
   { num: '第一巻', title: 'Chuva sobre o torii', lines: [
     'A chuva lava o portão negro',
@@ -21,8 +21,11 @@ export const SCROLLS = [
   { num: '第四巻', title: 'O último verso', lines: [
     'Escrevi isto antes que a lâmina caísse,',
     'para que a pedra soubesse quem eu fui:', '',
-    '«A cólera me dominou até o fim....»', '',
-    'Quem disser estas palavras diante dela',
+    '«A cólera…»', '',
+    '(o resto do papel foi rasgado em três.',
+    'Um pedaço desceu ao poço velho, além do rio;',
+    'outro foi levado por uma sombra que foge.)', '',
+    'Quem disser o verso inteiro diante da pedra',
     'acordará o que restou de mim.'] },
   { num: '第五巻', title: 'Sombras', lines: [
     'Elas não têm rosto, só fome.',
@@ -60,4 +63,28 @@ export const SCROLLS = [
     'não fuja:',
     'corte entre um golpe e outro,',
     'e guarde o que ela deixar cair.'] },
+];
+export const VERSE_SCROLL = 3;   // o 第四巻 guarda o primeiro pedaço do verso
+
+// os outros dois pedaços do verso rasgado
+export const FRAGMENT_SCROLLS = [
+  SCROLLS[VERSE_SCROLL],
+  { num: '断片 二', title: 'Fragmento do poço', lines: [
+    '(um pedaço úmido de papel, com a mesma letra)', '',
+    '«…me dominou…»', '',
+    'A água guardou o que o fogo não quis.'] },
+  { num: '断片 三', title: 'Fragmento da sombra', lines: [
+    '(amassado, ainda quente como uma mão)', '',
+    '«…até o fim....»', '',
+    'Agora o verso está inteiro.',
+    'Diga-o à pedra a leste.'] },
+];
+
+// inscrições das lápides menores do cemitério (algumas falam de chefes que ainda dormem)
+export const EPITAPHS = [
+  { num: '嫉', title: 'A Inveja', lines: ['Aqui dorme a Inveja.', '', 'Nunca dormiu de verdade:', 'só fecha os olhos quando alguém a olha.'] },
+  { num: '驕', title: 'O Orgulho', lines: ['O Orgulho foi enterrado de pé,', 'para não se curvar nem morto.', '', 'A pedra dele é a única que não racha.'] },
+  { num: '無名', title: 'Sem nome', lines: ['Alguém deixou flores brancas aqui.', '', 'Elas ainda não ficaram vermelhas.'] },
+  { num: '母', title: 'Para minha mãe', lines: ['Que acendia as lanternas', 'antes de todos acordarem.', '', 'Reze diante delas, como ela rezava,', 'e a noite recua um passo.'] },
+  { num: '道', title: 'O caminho', lines: ['Quem sobe a escada branca não volta o mesmo.', '', 'Quem não sobe', 'não volta.'] },
 ];

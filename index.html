@@ -29,12 +29,12 @@
           <kbd>F</kbd>sacar / guardar a katana &nbsp; <kbd>clique</kbd>golpear
           &nbsp; <kbd>E</kbd>interagir / golpear<br>
           <kbd>arrastar</kbd>girar a câmera &nbsp; <kbd>scroll</kbd>zoom &nbsp;
-          <kbd>V</kbd>altar das almas &nbsp; <kbd>Esc</kbd>pausa<br>
-          <kbd>botão direito</kbd><kbd>Q</kbd>segunda mão (toque: usar · segurar: recarregar)<br>
+          <kbd>Esc</kbd>pausa<br>
+          <kbd>botão direito</kbd><kbd>Q</kbd>escudo de bênção (terço) &nbsp; <kbd>C</kbd>segurar: rezar<br>
+          <kbd>X</kbd>avanço &nbsp; <kbd>J</kbd>diário &nbsp; <kbd>V</kbd>altar (num santuário 祠)<br>
           <span style="color:#777">O cachecol é a sua vida: começa vermelho e
             perde a cor a cada ferida. Cada sombra cortada vale 1 alma.<br>Siga
-            a trilha ao norte até o templo; os pergaminhos guardam
-            segredos.</span>
+            a trilha ao norte até o templo: um monge espera por você.</span>
         </div>
         <div class="panel" id="p-opcoes">
           Vermelho: <button id="optRed">ligado</button><br>
@@ -68,10 +68,19 @@
             id="lpSair">Afastar-se</button></div></div></div>
     <div id="altar" hidden><div class="al-caixa">
         <div class="al-alma"></div><h2>ALMAS</h2><div class="al-almas" id="altarAlmas"></div>
-        <div class="al-abas"><button data-aba="atributos">Atributos</button><button data-aba="itens">Itens</button></div>
+        <div class="al-abas"><button data-aba="atributos">Atributos</button><button data-aba="tecnicas">Técnicas</button><button data-aba="itens">Itens</button></div>
         <div class="al-painel" id="aba-atributos"></div>
+        <div class="al-painel" id="aba-tecnicas"></div>
         <div class="al-painel" id="aba-itens"></div>
         <button id="altarFechar">Fechar · V</button></div></div>
+    <div id="fala" hidden><div class="fl-caixa"><div class="nome"></div><div class="texto"></div><div class="dica"></div></div></div>
+    <div id="diario" hidden><div class="di-caixa"><div class="di-kanji">夜</div><h2>Diário</h2><div class="di-sub">Fase I · A floresta da cólera</div>
+        <ul class="lista"></ul><button id="diarioFechar">Fechar · J</button></div></div>
+    <div id="capitulo" hidden><div class="cap-caixa"><div class="cap-kanji">第二章</div><h2>Capítulo II</h2>
+        <p>O Reino Invertido</p><small>o portão se abriu · em breve</small>
+        <div class="cap-botoes"><button id="capVoltar">Voltar à floresta</button><button id="capFicar">Ficar no céu</button></div></div></div>
+    <div id="lanterna" hidden><div class="nome"></div><div class="barra"><i></i></div><div class="dica"></div></div>
+    <div id="fade"></div>
     <div id="segunda" hidden><div class="anel"><i></i></div><div class="txt"><span class="nome">terço</span><span class="estado"></span></div></div>
     <div id="score"></div>
     <div id="morte"><div>VOCÊ CAIU<small>Enter ou clique para
@@ -82,7 +91,7 @@
       câmera · <b>scroll</b> zoom<br>
       <b>F</b> sacar / guardar a katana · <b>clique</b> golpear · <b>E</b>
       interagir ·
-      <b>botão direito / Q</b> segunda mão · <b>R</b> vermelho / P&amp;B puro · <b>V</b> almas · <b>Esc</b> pausa ·
+      <b>botão direito / Q</b> escudo · <b>C</b> rezar · <b>X</b> avanço · <b>J</b> diário · <b>R</b> vermelho / P&amp;B puro · <b>V</b> altar (santuário) · <b>Esc</b> pausa ·
       <b>H</b> esconder este texto
     </div>
     <script type="module" src="/src/main.js"></script>

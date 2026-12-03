@@ -27,5 +27,14 @@ export function banner(text, sub, ms = 4200) {
   clearTimeout(banner.tm); banner.tm = setTimeout(() => el.classList.remove('on'), ms);
 }
 
+// cortina de tela inteira: fade('#000', ms) escurece; fade(null, ms) volta a mostrar o jogo
+export function fade(color, ms = 600) {
+  const el = document.getElementById('fade');
+  el.style.transitionDuration = ms + 'ms';
+  if (color) el.style.background = color;
+  el.classList.toggle('on', !!color);
+  return new Promise((r) => setTimeout(r, ms));
+}
+
 document.getElementById('leitor').addEventListener('click', () => closeUI());
 document.getElementById('altarFechar').addEventListener('click', () => closeUI());

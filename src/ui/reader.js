@@ -1,9 +1,9 @@
 import { SCROLLS } from '../places/scrolls.js';
 import { openUI } from './overlays.js';
 
-// pergaminho: desenrola como o kakejiku do Pohemia
+// pergaminho: desenrola como o kakejiku do Pohemia (índice da estante ou um texto { num, title, lines })
 export async function openScroll(i) {
-  const sc = SCROLLS[i]; sc.read = true;
+  const sc = typeof i === 'number' ? SCROLLS[i] : i; sc.read = true;
   const root = document.getElementById('leitor');
   root.querySelector('.kj-num').textContent = sc.num;
   root.querySelector('.kj-title').textContent = sc.title;

@@ -19,50 +19,82 @@ import './player/animation.js';
 import './player/ik.js';
 import './player/combat.js';
 import './fx/particles.js';
+import './fx/audio.js';
 import './game/health.js';
 import './game/souls.js';
+import './game/phase.js';
 import './player/scarf.js';
+import './player/prayer.js';
+import './player/skills.js';
 import './places/scrolls.js';
 import './ui/overlays.js';
 import './systems/interaction.js';
 import './ui/reader.js';
+import './ui/dialog.js';
 import './places/temple.js';
 import './player/rosary.js';
 import './enemies/shadows.js';
+import './enemies/crawlers.js';
+import './enemies/archers.js';
+import './enemies/mirror.js';
+import './enemies/thief.js';
 import './enemies/boss.js';
 import './places/tomb.js';
+import './places/river.js';
+import './places/bamboo.js';
+import './places/graveyard.js';
+import './places/shrines.js';
+import './places/well.js';
+import './places/lanterns.js';
+import './places/monk.js';
+import './places/sky-stair.js';
 import './ui/altar.js';
+import './ui/journal.js';
 import './game/flow.js';
 import './render/camera-rig.js';
 import './ui/menu.js';
 import './input/controls.js';
 import * as THREE from 'three';
-import { TOMB } from './config.js';
+import { FLOWERS_FULL_RED, LANTERNS, STAIR, TOMB, WELL } from './config.js';
 import { DEMO, params } from './core/params.js';
 import { V3, clamp, ease, lerp, rand, smooth } from './core/math.js';
-import { camera, renderer } from './core/renderer.js';
-import { heightAt } from './world/terrain.js';
-import { fill, moon, moonDir, moonLight } from './world/sky.js';
+import { FOG, camera, renderer, scene } from './core/renderer.js';
+import { heightAt, riverDist } from './world/terrain.js';
+import { fill, hemi, moon, moonDir, moonLight, skyDome } from './world/sky.js';
 import { colliders } from './world/colliders.js';
 import { grass, grassUniforms } from './world/grass.js';
 import { motes } from './world/motes.js';
 import { flowers } from './world/flowers.js';
 import { bw, composer } from './render/postfx.js';
-import { FX, GAME, HURT, INTERACT, KAMAE_WALK, RUN, WALK, keys, player, SHIELD } from './game/state.js';
+import { FX, GAME, HURT, INTERACT, KAMAE_WALK, PRAYER, RUN, SHIELD, SKILL, WALK, WORLD, keys, player } from './game/state.js';
 import { hero } from './player/character.js';
 import { poseBody } from './player/animation.js';
 import { blendMat } from './player/ik.js';
 import { ATK, CHUDAN, DRAW, RUN_HOLD, TE, TW, applyKatana, armsAndSword, attack, attackBody, drawParams, setGuard, stepAttack, stepDraw, toggleDraw, trail } from './player/combat.js';
 import { updateSouls, prog } from './game/souls.js';
+import { phase } from './game/phase.js';
 import { updateScarf, updateScarfColor } from './player/scarf.js';
+import { prayArm, updatePrayer } from './player/prayer.js';
+import { DASH_SPEED, iaiPose, updateSkills } from './player/skills.js';
 import { nearestInteract } from './systems/interaction.js';
 import { PH, T0, groundAt, insideHall, updateTemple } from './places/temple.js';
 import { updateEnemies } from './enemies/shadows.js';
+import { updateCrawlers } from './enemies/crawlers.js';
+import { updateArchers } from './enemies/archers.js';
+import { MIRROR, updateMirror } from './enemies/mirror.js';
+import { THIEF, updateThief } from './enemies/thief.js';
 import { BOSS, summonBoss, updateBoss } from './enemies/boss.js';
 import { tomb } from './places/tomb.js';
+import { inDeepWater, updateRiver } from './places/river.js';
+import { updateBamboo } from './places/bamboo.js';
+import { updateShrines } from './places/shrines.js';
+import { CAVE_Y, caveCeil, constrainCave, enterCave } from './places/well.js';
+import { updateLanterns } from './places/lanterns.js';
+import { updateMonk } from './places/monk.js';
+import { BASE as STAIR_BASE, GATE, STAIRS, TOP_Y, constrainSky, gateColliders, updateSky } from './places/sky-stair.js';
 import { updateRosary } from './player/rosary.js';
-
-const FLOWER_FULL_RED = 60;   // sombras mortas para os lírios ficarem totalmente vermelhos
+import { aviso, fade, openUI } from './ui/overlays.js';
+import { renderAltar } from './ui/altar.js';
 import { cam } from './render/camera-rig.js';
 
 // começa com os pés no chão (antes caía da altura 0 até o terreno)
@@ -71,27 +103,64 @@ player.pos.y = groundAt(player.pos.x, player.pos.z);
 // Testes: ?demo anda sozinho · ?saque saca a espada após 2 s · ?cam=yaw,pitch,dist · ?parado
 if (params.has('saque')) setTimeout(toggleDraw, 2000);
 if (params.has('atacar')) setInterval(attack, 900);   // teste: golpeia sozinho
-// teste: ?ir=templo | salao | lapide  ·  ?chefe invoca o gorila
-if (params.get('ir') === 'templo') { player.pos.set(T0.x, 0, T0.z + 16); player.yaw = Math.PI; }
-if (params.get('ir') === 'estante') { player.pos.set(T0.x, T0.y + PH, T0.z - 4.1); player.yaw = Math.PI; }
-if (params.get('ir') === 'salao') { player.pos.set(T0.x, T0.y + PH, T0.z + 1.2); player.yaw = Math.PI; }
-if (params.get('ir') === 'lapide') { player.pos.set(TOMB.x, 0, TOMB.z).addScaledVector(tomb.front, 1.9); player.yaw = Math.atan2(-tomb.front.x, -tomb.front.z); }
-if (params.has('ir')) { player.pos.y = groundAt(player.pos.x, player.pos.z); cam.yaw = cam.dYaw = player.yaw + Math.PI; }
+// teste: ?ir=templo | salao | estante | lapide | ponte | bambu | poco | caverna | lanterna | escada | portao  ·  ?chefe invoca o gorila
+const IR = {
+  ponte: () => [-26, 12, -Math.PI / 2], bambu: () => [-74, -20, -Math.PI / 2], poco: () => [WELL.x + 4, WELL.z, -Math.PI / 2],
+  lanterna: () => [LANTERNS[0].x + 2.5, LANTERNS[0].z, -Math.PI / 2], escada: () => [STAIR_BASE.x, STAIR_BASE.z - 6, 0],
+};
+const ir = params.get('ir');
+if (ir === 'templo') { player.pos.set(T0.x, 0, T0.z + 16); player.yaw = Math.PI; }
+if (ir === 'estante') { player.pos.set(T0.x, T0.y + PH, T0.z - 4.1); player.yaw = Math.PI; }
+if (ir === 'salao') { player.pos.set(T0.x, T0.y + PH, T0.z + 1.2); player.yaw = Math.PI; }
+if (ir === 'lapide') { player.pos.set(TOMB.x, 0, TOMB.z).addScaledVector(tomb.front, 1.9); player.yaw = Math.atan2(-tomb.front.x, -tomb.front.z); }
+if (IR[ir]) { const [x, z, y] = IR[ir](); player.pos.set(x, 0, z); player.yaw = y; }
+if (ir === 'portao') { prog.escada = true; STAIRS.formed = STAIR.steps; player.pos.set(GATE.x, TOP_Y, GATE.z - 12); player.yaw = 0; }
+if (params.has('ir')) { player.pos.y = ir === 'portao' ? TOP_Y : groundAt(player.pos.x, player.pos.z); cam.yaw = cam.dYaw = player.yaw + Math.PI; }
+if (ir === 'caverna') setTimeout(enterCave, 300);
 if (params.has('chefe')) setTimeout(() => { summonBoss(); if (params.get('chefe') === 'luta') { BOSS.state = 'chase'; BOSS.t = 0; BOSS.cool = 99; } }, 1500);
 if (params.has('cam')) { const [a, b, c] = params.get('cam').split(',').map(Number); Object.assign(cam, { yaw: a, dYaw: a, pitch: b, dPitch: b, dist: c, dDist: c }); }
+// teste: ?tudo libera tudo (fragmentos, lanternas, Ikari, campo vermelho, técnicas) para ver o fim da fase
+if (params.has('tudo')) { prog.frag = [true, true, true]; prog.lanterns = [true, true, true, true]; prog.ikari = true; prog.kills = Math.max(prog.kills, FLOWERS_FULL_RED); Object.assign(prog.skills, { aparar: true, avanco: true, iai: true }); Object.assign(SKILL.unlocked, prog.skills); }
+if (params.has('rezar')) keys.KeyC = true;   // teste: reza sozinho
 
+// depuração no console do navegador: window.__nw.player, .GAME, .SHIELD …
+window.__nw = { player, GAME, SHIELD, INTERACT, keys, PRAYER, WORLD, SKILL, prog, STAIRS, MIRROR };
 
-// depuração no console do navegador: window.__nw.player, .GAME, .SHIELD
-window.__nw = { player, GAME, SHIELD, INTERACT, keys };
+// alvo da bússola: o chefe acordado, a escada (quando desce) ou o objetivo mais próximo que falta
+function compassTarget() {
+  if (BOSS.state !== 'none' && BOSS.state !== 'dead') return BOSS.pos;
+  const ph = phase();
+  if (ph.open && !ph.done) return player.pos.y > STAIR_BASE.y + 3 ? GATE : STAIR_BASE;   // já subindo: aponta o portão
+  const c = [];
+  if (!prog.frag[0]) c.push(T0);
+  else if (!prog.frag[1]) c.push(new V3(WELL.x, 0, WELL.z));
+  else if (!prog.frag[2] && THIEF.state === 'alive') c.push(THIEF.pos);
+  if (ph.frags === 3 && !prog.ikari) c.push(new V3(TOMB.x, 0, TOMB.z));
+  LANTERNS.forEach((l, i) => { if (!prog.lanterns[i]) c.push(new V3(l.x, 0, l.z)); });
+  if (!c.length) return null;
+  return c.reduce((a, b) => (Math.hypot(a.x - player.pos.x, a.z - player.pos.z) < Math.hypot(b.x - player.pos.x, b.z - player.pos.z) ? a : b));
+}
+
+// água funda: a correnteza leva de volta ao último chão seguro
+const lastSafe = player.pos.clone();
+let washing = false;
+async function washBack() {
+  washing = true; aviso('A correnteza te arrasta de volta à margem');
+  await fade('#000', 400);
+  player.pos.copy(lastSafe); player.vel = 0; player.vy = 0; player.air = false;
+  await fade(null, 500); washing = false;
+}
 
 // ---------------------------------------------------------------- loop
 const clock = new THREE.Clock();
-const camPos = new V3(), camLook = new V3();
+const camPos = new V3(), camLook = new V3(), FOG_CAVE = new THREE.Color('#0b0b0d'), FOG_SKY = new THREE.Color('#9a9ca2');
+const L0 = { moon: moonLight.intensity, fill: fill.intensity, hemi: hemi.intensity };
 let first = true;
 renderer.setAnimationLoop(() => {
   const rdt = Math.min(0.05, clock.getDelta()), t = clock.elapsedTime;
   let dt = rdt;
   if (FX.hitStop > 0) { FX.hitStop -= rdt; dt = rdt * 0.05; }   // congela um instante no impacto
+  if (FX.slowmo > 0) { FX.slowmo -= rdt; dt *= 0.3; }           // aparou: o tempo quase para
   if (GAME.mode === 'pause' || GAME.ui) dt = 0;
   GAME.time += dt;
 
@@ -100,11 +169,13 @@ renderer.setAnimationLoop(() => {
   if (DEMO) { iz = 1; ix = params.has('lado') ? 0 : Math.sin(t * 0.3) * 0.4; }
   if (GAME.dead) { ix = 0; iz = 0; GAME.deadT += dt; }
   if (GAME.mode !== 'play' || GAME.ui) { ix = 0; iz = 0; }
+  // oração (segurar C): ajoelhado, não anda
+  updatePrayer(dt, !!keys.KeyC && GAME.mode === 'play' && !GAME.ui);
+  if (PRAYER.k > 0.3) { ix = 0; iz = 0; }
   const running = keys.ShiftLeft || keys.ShiftRight || params.has('correr');
   const armed = DRAW.state !== 'sheathed';
   // correndo dá para golpear à vontade; andando com a espada sacada, fica em guarda
-  // rezando com o terço, anda devagar
-  const target = (ix || iz) ? (running ? RUN : armed ? KAMAE_WALK : WALK) * GAME.slow * (SHIELD.praying ? 0.3 : 1) : 0;
+  const target = (ix || iz) ? (running ? RUN : armed ? KAMAE_WALK : WALK) * GAME.slow : 0;
   player.vel = lerp(player.vel, target, 1 - Math.exp(-dt * (player.air ? 0.5 : target > player.vel ? 4 : 6)));
   if (ix || iz) {
     const baseYaw = DEMO && params.has('lado') ? 0 : cam.yaw;   // teste: direção fixa para filmar de lado
@@ -112,38 +183,50 @@ renderer.setAnimationLoop(() => {
     const right = new V3(-fwd.z, 0, fwd.x);
     const dir = fwd.multiplyScalar(iz).addScaledVector(right, ix).normalize();
     let d = Math.atan2(dir.x, dir.z) - player.yaw; d = Math.atan2(Math.sin(d), Math.cos(d));
-    player.yaw += d * (1 - Math.exp(-dt * (player.air ? 3 : 8)));
+    player.yaw += d * (1 - Math.exp(-dt * (player.air ? 3 : SKILL.dashT > 0 ? 30 : 8)));
   }
   // pulo (Espaço): mais alto e longo quanto mais rápido estiver correndo
-  if ((keys.Space || (params.has('pular') && !player.air && t % 3 < 0.1)) && !player.air && player.jumpReady !== false && !GAME.dead && GAME.mode === 'play' && !GAME.ui) {
+  if ((keys.Space || (params.has('pular') && !player.air && t % 3 < 0.1)) && !player.air && player.jumpReady !== false && !GAME.dead && GAME.mode === 'play' && !GAME.ui && PRAYER.k < 0.3) {
     player.vy = 6.4 + Math.min(player.vel, RUN) * 0.06; player.air = true; player.jumpReady = false;
   }
   if (!keys.Space) player.jumpReady = true;
+  updateSkills(dt, t);
   // sub-passos: em alta velocidade não atravessa troncos
   const AB = attackBody();
-  const stepLen = (player.vel + AB.lunge) * dt, nSub = Math.max(1, Math.ceil(stepLen / 0.25));
+  const stepLen = (player.vel + AB.lunge + (SKILL.dashT > 0 ? DASH_SPEED : 0)) * dt, nSub = Math.max(1, Math.ceil(stepLen / 0.25));
   const stepV = new V3(Math.sin(player.yaw), 0, Math.cos(player.yaw)).multiplyScalar(stepLen / nSub);
+  const extra = gateColliders();
   for (let i = 0; i < nSub; i++) {
     const ox = player.pos.x, oz = player.pos.z;
     player.pos.add(stepV);
-    for (const c of colliders) {
+    if (!WORLD.cave && player.pos.y < TOP_Y - 2) for (const c of colliders) {
       const dx = player.pos.x - c.x, dz = player.pos.z - c.z, d = Math.hypot(dx, dz), r = c.r + 0.3;
       if (d < r && d > 1e-4) { player.pos.x = c.x + dx / d * r; player.pos.z = c.z + dz / d * r; }
     }
+    if (extra) for (const c of extra) {
+      const dx = player.pos.x - c.x, dz = player.pos.z - c.z, d = Math.hypot(dx, dz), r = c.r + 0.3;
+      if (d < r && d > 1e-4) { player.pos.x = c.x + dx / d * r; player.pos.z = c.z + dz / d * r; }
+    }
+    if (WORLD.cave) constrainCave(player.pos); else constrainSky(player.pos);
     // degraus sobem; paredes da plataforma bloqueiam (dá para pular nela); da beirada, cai
-    const g = groundAt(player.pos.x, player.pos.z);
+    const g = groundAt(player.pos.x, player.pos.z, player.pos.y);
     if (g - player.pos.y > (player.air ? 0.02 : 0.45)) { player.pos.x = ox; player.pos.z = oz; break; }
     if (!player.air) { if (player.pos.y - g > 0.6) { player.air = true; player.vy = 0; } else player.pos.y = g; }
   }
   const lim = 185, dl = Math.hypot(player.pos.x, player.pos.z);
-  if (dl > lim) { player.pos.x *= lim / dl; player.pos.z *= lim / dl; }
-  const ground = groundAt(player.pos.x, player.pos.z);
+  if (dl > lim && player.pos.y < TOP_Y - 2) { player.pos.x *= lim / dl; player.pos.z *= lim / dl; }
+  const ground = groundAt(player.pos.x, player.pos.z, player.pos.y);
   if (player.air) {
     player.vy -= 20 * dt; player.pos.y += player.vy * dt;
     if (player.pos.y <= ground) { player.pos.y = ground; player.air = false; player.land = Math.min(1, -player.vy / 10); FX.shake = Math.max(FX.shake, 0.03 * player.land); }
   } else player.pos.y = ground;
   player.land = Math.max(0, (player.land || 0) - dt * 4);
   player.airW = lerp(player.airW, player.air ? 1 : 0, 1 - Math.exp(-dt * 12));
+  // rio: guarda o último chão seguro; caiu na água funda, volta à margem
+  if (!WORLD.cave && !player.air && !washing) {
+    if (inDeepWater(player.pos.x, player.pos.z, player.pos.y)) washBack();
+    else if (riverDist(player.pos.x, player.pos.z) > 7.5 || player.pos.y > heightAt(player.pos.x, player.pos.z) + 0.5) lastSafe.copy(player.pos);
+  }
 
   if (hero) {
     hero.position.copy(player.pos);
@@ -158,6 +241,8 @@ renderer.setAnimationLoop(() => {
     const P = drawParams();
     P.turn += AB.turn; P.lean += AB.lean; P.crouch += AB.crouch;
     P.air = player.airW; P.land = player.land; P.dead = smooth(0, 1.2, GAME.dead ? GAME.deadT : 0);
+    P.pray = ease(PRAYER.k) * (1 - P.dead);
+    iaiPose(P);
     const runNow = smooth(2.6, 4.4, player.vel);
     P.runHold = P.kamae * runNow * (1 - P.dead);                 // correndo com a espada: guarda para trás, uma mão
     setGuard(P.runHold > 0.01 ? blendMat(CHUDAN, RUN_HOLD, ease(P.runHold)) : CHUDAN);
@@ -165,52 +250,76 @@ renderer.setAnimationLoop(() => {
     applyKatana(P);
     hero.updateMatrixWorld(true);
     armsAndSword(P);
+    prayArm(P.pray);
     const striking = ATK.active && ATK.t > TW - 0.01 && ATK.t < TE + 0.03;
     trail.update(t, ATK.active && ATK.t > TW && ATK.t < TE + 0.04);
     updateEnemies(dt, t, striking);
+    updateCrawlers(dt, t, striking);
+    updateArchers(dt, t, striking);
+    updateMirror(dt, t, striking);
+    updateThief(dt, t, striking);
     updateSouls(dt, t);
-    flowers.bloom(smooth(0, FLOWER_FULL_RED, prog.kills), dt);   // flores avermelham com as sombras mortas
+    flowers.bloom(smooth(0, FLOWERS_FULL_RED, prog.kills), dt);   // flores avermelham com as sombras mortas
     updateScarf(t, player.vel);
     updateTemple(dt, t);
     tomb.update(t, BOSS.state !== 'none' && BOSS.state !== 'dead');
     updateBoss(dt, t, striking);
     updateRosary(dt, t);
+    updateRiver(t);
+    updateBamboo();
+    updateShrines(t);
+    updateLanterns(dt, t);
+    updateMonk(t);
+    updateSky(dt, t);
+    if (INTERACT.openAltar) { INTERACT.openAltar = false; renderAltar(); openUI('altar'); }
     INTERACT.current = (GAME.mode === 'play' && !GAME.ui && !GAME.dead) ? nearestInteract() : null;
     document.getElementById('prompt').classList.toggle('on', !!INTERACT.current);
     if (INTERACT.current) document.getElementById('promptLabel').textContent = INTERACT.current.label;
-    // bússola: ângulo entre para onde a câmera olha e a direção do alvo
+    // bússola: ângulo entre para onde a câmera olha e a direção do alvo (no labirinto, ela treme)
     {
-      const alive = BOSS.state !== 'none' && BOSS.state !== 'dead';
-      const tx = (alive ? BOSS.pos.x : TOMB.x) - player.pos.x, tz = (alive ? BOSS.pos.z : TOMB.z) - player.pos.z, L = Math.hypot(tx, tz) || 1;
-      const fwd = (tx * -Math.sin(cam.yaw) + tz * -Math.cos(cam.yaw)) / L, side = (tx * Math.cos(cam.yaw) + tz * -Math.sin(cam.yaw)) / L;
-      const ang = Math.atan2(side, fwd);                       // 0 = bem à frente
-      const bus = document.getElementById('bussola'), pt = document.getElementById('bussolaPonto');
-      pt.style.left = (50 + clamp(ang / (Math.PI / 2), -1, 1) * 50) + '%';
-      pt.style.opacity = Math.abs(ang) < Math.PI / 2 ? 1 : 0.25;
-      bus.classList.toggle('mira', Math.abs(ang) < 0.14);
-      bus.style.opacity = GAME.ui ? 0 : '';
+      const tg = compassTarget(), bus = document.getElementById('bussola'), pt = document.getElementById('bussolaPonto');
+      bus.style.opacity = GAME.ui || !tg || WORLD.cave ? 0 : '';
+      if (tg) {
+        const tx = tg.x - player.pos.x, tz = tg.z - player.pos.z, L = Math.hypot(tx, tz) || 1;
+        const fwd = (tx * -Math.sin(cam.yaw) + tz * -Math.cos(cam.yaw)) / L, side = (tx * Math.cos(cam.yaw) + tz * -Math.sin(cam.yaw)) / L;
+        const ang = Math.atan2(side, fwd) + WORLD.maze * (Math.sin(t * 2.3) * 1.2 + Math.sin(t * 7.1) * 0.4);   // 0 = bem à frente
+        pt.style.left = (50 + clamp(ang / (Math.PI / 2), -1, 1) * 50) + '%';
+        pt.style.opacity = Math.abs(ang) < Math.PI / 2 ? 1 : 0.25;
+        bus.classList.toggle('mira', Math.abs(ang) < 0.14);
+      }
     }
     // cachecol: cinza com vida cheia, vai ficando vermelho conforme o dano
     updateScarfColor();
   }
 
+  // névoa e luz conforme o lugar: caverna escura, labirinto fechado, céu limpo
+  const fogD = WORLD.cave ? 0.035 : lerp(lerp(0.03, 0.075, WORLD.maze), 0.004, WORLD.sky);
+  scene.fog.density = fogD;
+  scene.fog.color.copy(FOG).lerp(FOG_SKY, WORLD.sky); if (WORLD.cave) scene.fog.color.copy(FOG_CAVE);
+  skyDome.material.uniforms.uLift.value = WORLD.sky;
+  const lk = WORLD.cave ? 0.12 : 1 - 0.3 * WORLD.maze;
+  moonLight.intensity = L0.moon * lk; fill.intensity = L0.fill * (WORLD.cave ? 0.45 : 1); hemi.intensity = L0.hemi * (WORLD.cave ? 0.45 : 1);
+
   if (DEMO) cam.dYaw = player.yaw + Math.PI + (params.has('lado') ? 1.57 : 0.5);
   if (GAME.mode === 'menu') { cam.dYaw += rdt * 0.07; cam.dPitch = 0.04; cam.dDist = 3.9; }
   const k = 1 - Math.exp(-dt * 8);
   cam.yaw = lerp(cam.yaw, cam.dYaw, k); cam.pitch = lerp(cam.pitch, cam.dPitch, k); cam.dist = lerp(cam.dist, cam.dDist, k);
-  const look = player.pos.clone().add(new V3(0, 1.45 - 0.6 * smooth(0, 1.5, GAME.dead ? GAME.deadT : 0), 0));
-  const want = look.clone().add(new V3(Math.sin(cam.yaw) * Math.cos(cam.pitch), Math.sin(cam.pitch), Math.cos(cam.yaw) * Math.cos(cam.pitch)).multiplyScalar(cam.dist));
-  want.y = Math.max(want.y, heightAt(want.x, want.z) + 0.4);
+  const look = player.pos.clone().add(new V3(0, 1.45 - 0.6 * smooth(0, 1.5, GAME.dead ? GAME.deadT : 0) - 0.45 * ease(PRAYER.k), 0));
+  const dist = WORLD.cave ? Math.min(cam.dist, 3.2) : cam.dist;
+  const want = look.clone().add(new V3(Math.sin(cam.yaw) * Math.cos(cam.pitch), Math.sin(cam.pitch), Math.cos(cam.yaw) * Math.cos(cam.pitch)).multiplyScalar(dist));
+  if (WORLD.cave) { want.y = clamp(want.y, CAVE_Y + 0.4, caveCeil()); const p = want.clone(); constrainCave(p); want.x = p.x; want.z = p.z; }
+  else want.y = Math.max(want.y, heightAt(want.x, want.z) + 0.4);
   if (insideHall(player.pos.x, player.pos.z)) {   // dentro do salão a câmera não atravessa paredes nem o teto
     want.x = clamp(want.x, T0.x - 7.5, T0.x + 7.5); want.z = clamp(want.z, T0.z - 5.0, T0.z + 5.2); want.y = Math.min(want.y, T0.y + PH + 4.5);
   }
   if (GAME.mode === 'menu') { const sh = new V3(Math.cos(cam.yaw), 0, -Math.sin(cam.yaw)).multiplyScalar(-1.15); look.add(sh); want.add(sh); }
-  if (first) { camPos.copy(want); camLook.copy(look); first = false; }
+  const jump = camPos.distanceTo(want) > 25;                       // teletransporte (poço, rio): a câmera vai junto
+  if (first || jump) { camPos.copy(want); camLook.copy(look); first = false; }
   const follow = 10 + player.vel * 1.5;                           // câmera acompanha mais firme em alta velocidade
   camPos.lerp(want, 1 - Math.exp(-rdt * follow)); camLook.lerp(look, 1 - Math.exp(-rdt * (follow + 4)));
   camera.position.copy(camPos); camera.lookAt(camLook);
   if (FX.shake > 0) { camera.position.add(new V3(rand() - .5, rand() - .5, rand() - .5).multiplyScalar(FX.shake * 0.5)); FX.shake = Math.max(0, FX.shake - rdt * 0.8); }
-  const fov = 50 + 14 * smooth(5, RUN, player.vel);              // abre o campo de visão na corrida
+  const fov = 50 + 14 * smooth(5, RUN, player.vel) + 8 * Math.min(1, SKILL.dashT * 6);   // abre o campo de visão na corrida e no avanço
   if (Math.abs(camera.fov - fov) > 0.05) { camera.fov = lerp(camera.fov, fov, 1 - Math.exp(-rdt * 4)); camera.updateProjectionMatrix(); }
 
   moonLight.position.copy(player.pos).addScaledVector(moonDir, 80);

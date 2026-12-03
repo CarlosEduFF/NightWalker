@@ -4,11 +4,26 @@ import { V3 } from '../core/math.js';
 export const WALK = 1.6, RUN = 4.8 * 7, KAMAE_WALK = 1.2, KAMAE_FAST = 2.3;
 export const player = { pos: new V3(0, 0, 0), yaw: Math.PI, vel: 0, phase: 0, airW: 0 };
 
-export const HURT = { v: 0 }, FX = { hitStop: 0, shake: 0, kills: 0 };
+export const HURT = { v: 0, slowT: 0 }, FX = { hitStop: 0, shake: 0, kills: 0, slowmo: 0 };
 export const GAME = { hp: 100, dead: false, deadT: 0, lastHurt: -99, slow: 1, time: 0 };
 
 export const keys = {};
-// objeto interativo mais próximo (pergaminho, lápide), atualizado a cada quadro
-export const INTERACT = { current: null };
-// escudo do terço (segunda mão): a lógica e o visual ficam em player/rosary.js; o dano é absorvido em game/health.js
-export const SHIELD = { owned: false, charged: true, active: false, hits: 0, charge: 0, holding: false, holdT: 0, praying: false, flash: 0, broke: 0 };
+// objeto interativo mais próximo (pergaminho, lápide), atualizado a cada quadro; openAltar: pedido de um santuário
+export const INTERACT = { current: null, openAltar: false };
+// Escudo de Bênção (terço, segunda mão): a lógica e o visual ficam em player/rosary.js; o dano é absorvido em game/health.js
+export const SHIELD = { owned: false, charged: true, active: false, hits: 0, charge: 0, flash: 0, broke: 0 };
+// oração (tecla C, segurar): ajoelha, cura e acende as lanternas (player/prayer.js)
+export const PRAYER = { active: false, k: 0, t: 0 };
+// onde o andarilho está: caverna, labirinto (0..1), céu (0..1), santuário próximo (índice ou -1)
+export const WORLD = { cave: false, maze: 0, sky: 0, shrine: -1 };
+// ondas das lanternas: as sombras nascem perto de `center` (só os tipos em `kinds`);
+// a cada onda nova `wave` aumenta e cada tipo de inimigo traz para perto os que estão longe
+export const SPAWN = { center: null, kinds: null, wave: 0 };
+export const spawnsHere = (kind) => !!SPAWN.center && (!SPAWN.kinds || SPAWN.kinds.includes(kind));
+// técnicas do Altar (player/skills.js): aparar, avanço, saque carregado
+export const SKILL = {
+  unlocked: { aparar: false, avanco: false, iai: false },
+  dashT: 0, dashCool: 0, inv: 0, parryFlash: 0,
+  mouseHeld: false, mouseMoved: 0, holdT: 0, iaiCharge: 0,
+  sweep: null,   // golpe em área do saque carregado: { origin, dir, r, fire }
+};

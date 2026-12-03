@@ -12,6 +12,14 @@ export const prog = Object.assign({ souls: 0, level: 0 }, (() => { try { return 
 prog.kills = prog.kills || 0;                            // sombras mortas no total (as flores avermelham com isso)
 prog.items = prog.items || {};                          // bolsa: { terco: true }
 prog.terco = Object.assign({ rec: 0, res: 0 }, prog.terco);   // melhorias do terço: recarga e resistência
+prog.reza = prog.reza || 0;                             // nível da oração (cura e acende mais rápido)
+prog.skills = Object.assign({ aparar: false, avanco: false, iai: false }, prog.skills);   // técnicas do Altar
+prog.frag = Object.assign([false, false, false], prog.frag);         // fragmentos do verso rasgado
+prog.lanterns = Object.assign([false, false, false, false], prog.lanterns);
+prog.ikari = !!(prog.ikari || prog.items.terco);       // Ikari já foi silenciado
+prog.shrine = prog.shrine ?? -1;                        // último santuário onde descansou (renasce lá)
+prog.monge = prog.monge || 0;                           // conversas com o monge
+prog.escada = !!prog.escada; prog.fim = !!prog.fim;     // a escada já desceu · o portão já foi aberto
 export const maxHpFor = (lv) => 100 + 25 * lv;
 export const costFor = (lv) => 10 * Math.pow(2, lv);
 GAME.maxHp = maxHpFor(prog.level); GAME.hp = GAME.maxHp;

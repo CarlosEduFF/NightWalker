@@ -25,6 +25,7 @@ Abre em `http://localhost:5173`. O navegador recarrega sozinho a cada alteraçã
 
 `W A S D` andar · `Shift` correr · `Espaço` pular · arrastar o mouse gira a câmera · `scroll` zoom
 `F` sacar/guardar a katana · clique golpeia · `E` interagir · `V` Altar das Almas · `R` vermelho/P&B · `Esc` pausa
+Botão direito (ou `Q`): segunda mão — toque usa o item (terço: escudo); segure para rezar e recarregar
 
 ## Estrutura
 
@@ -43,12 +44,12 @@ src/
   world/                terreno, céu e luzes, floresta, grama, flores, partículas de luz, colisores
   render/               pós-processamento (P&B, bloom, grão) e estado da câmera
   game/                 estado compartilhado, vida/dano, almas e progresso salvo, recomeçar
-  player/               personagem (.glb), ciclo de marcha, IK dos braços, saque e golpes, cachecol
+  player/               personagem (.glb), ciclo de marcha, IK dos braços, saque e golpes, cachecol, terço (escudo)
   fx/                   partículas compartilhadas (fumaça, faíscas)
   enemies/              sombras de olhos vermelhos e o chefe Ikari
   places/               templo 詩庫 (torii, tōrō), lápide, textos dos pergaminhos
   systems/              interação (E) com objetos próximos
-  ui/                   menu, interfaces sobrepostas, leitor de pergaminho
+  ui/                   menu, Altar das Almas (abas Atributos e Itens), interfaces sobrepostas, leitor de pergaminho
   input/                teclado, mouse e redimensionamento
 ```
 
@@ -62,10 +63,14 @@ src/
 
 ## Atalhos de teste (na URL)
 
-`?low` qualidade baixa · `?jogar` pula o menu · `?ir=templo|salao|mesa|lapide` leva o andarilho até lá ·
+`?low` qualidade baixa · `?jogar` pula o menu · `?ir=templo|salao|estante|lapide` leva o andarilho até lá ·
+`?terco` começa com o terço · `?terco=chao` o terço cai ao lado ·
 `?chefe` invoca o Ikari (`?chefe=luta` já fora do chão) · `?perto` sombras nascem perto · `?demo` anda sozinho ·
 `?T=0.5` congela o saque · `?A=0.12&k=1` congela um golpe · `?cam=yaw,pitch,dist` posiciona a câmera
 
 ## Progresso salvo
 
-Almas e nível do Altar ficam no `localStorage` do navegador (chave `nightwalker`). Para zerar, apague os dados do site.
+Almas, nível de vida, itens da bolsa (`items`) e melhorias do terço (`terco.rec`, `terco.res`) ficam no `localStorage`
+do navegador (chave `nightwalker`). Para zerar, apague os dados do site.
+
+No console do navegador, `window.__nw` expõe `player`, `GAME`, `SHIELD`, `INTERACT` e `keys` para depuração.

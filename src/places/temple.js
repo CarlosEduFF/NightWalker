@@ -5,7 +5,7 @@ import { canvasTex } from '../core/textures.js';
 import { scene } from '../core/renderer.js';
 import { FLAT, heightAt } from '../world/terrain.js';
 import { colliders } from '../world/colliders.js';
-import { player } from '../game/state.js';
+import { INTERACT, player } from '../game/state.js';
 import { SCROLLS } from './scrolls.js';
 import { interactables } from '../systems/interaction.js';
 import { openScroll } from '../ui/reader.js';
@@ -202,7 +202,7 @@ export function hipRoof(hw, hd, eaveY, height, upturn, thick = 0.38) {
   // placa (gaku) com o nome do templo
   part(new THREE.PlaneGeometry(0.95, 1.9), new THREE.MeshBasicMaterial({ map: kanjiTex('詩庫', { bg: '#0a0a0b', frame: '#5d6065' }) }), 0, 7.95, 3.13, temple, false);
 
-  // ---- interior: estante de pergaminhos ao fundo, mesa com os pergaminhos escolhíveis
+  // ---- interior: estante de pergaminhos ao fundo
   const COLS = 13, ROWS = 6, cw = 1.0, ch = 0.6, sx0 = -6.5, sy0 = PH + 0.1, sz = -5.05;
   box(13.2, ROWS * ch + 0.2, 0.06, M_dark, 0, sy0 + (ROWS * ch) / 2, sz - 0.3);
   for (let i = 0; i <= COLS; i++) box(0.06, ROWS * ch, 0.62, M_wood, sx0 + i * cw, sy0 + (ROWS * ch) / 2, sz);
@@ -211,31 +211,33 @@ export function hipRoof(hw, hd, eaveY, height, upturn, thick = 0.38) {
   const scrollGeo = new THREE.CylinderGeometry(0.065, 0.065, 0.5, 12); scrollGeo.rotateX(Math.PI / 2);
   const capMat = new THREE.MeshStandardMaterial({ map: capTex, roughness: 0.9, emissive: '#ffffff', emissiveMap: capTex, emissiveIntensity: 0.12 });
   const slots = [[-0.3, 0], [0, 0], [0.3, 0], [-0.15, 1], [0.15, 1]];
+  // Os pergaminhos de cordão vermelho ficam escondidos entre os outros: um por nicho, cada um numa coluna,
+  // nas quatro fileiras ao alcance da mão. É preciso procurar na estante o que tem a senha.
+  const cols = Array.from({ length: COLS }, (_, i) => i).sort(() => rand() - 0.5).slice(0, SCROLLS.length);
+  const hidden = new Map(cols.map((c, i) => [c * 100 + Math.floor(rand() * 4), i]));   // nicho (coluna*100 + fileira) → pergaminho
   const list = [];
   for (let i = 0; i < COLS; i++) for (let j = 0; j < ROWS; j++) {
-    const n = 2 + Math.floor(rand() * 4);
-    for (let k = 0; k < n; k++) { const [ox, row] = slots[k]; list.push([sx0 + (i + 0.5) * cw + ox + (rand() - .5) * 0.04, sy0 + j * ch + 0.09 + row * 0.125, sz + (rand() - .5) * 0.06]); }
+    const n = 2 + Math.floor(rand() * 4), special = hidden.has(i * 100 + j);
+    for (let k = 0; k < n; k++) {
+      if (special && k === 1) continue;                                     // o lugar do meio é do pergaminho especial
+      const [ox, row] = slots[k]; list.push([sx0 + (i + 0.5) * cw + ox + (rand() - .5) * 0.04, sy0 + j * ch + 0.09 + row * 0.125, sz + (rand() - .5) * 0.06]);
+    }
   }
   const scrolls = new THREE.InstancedMesh(scrollGeo, [new THREE.MeshStandardMaterial({ color: '#8f8a80', roughness: 0.9 }), capMat, capMat], list.length);
-  const ties = new THREE.InstancedMesh(new THREE.TorusGeometry(0.07, 0.012, 6, 14), M_redLamp, list.length);
-  const m4 = new THREE.Matrix4(); let nt = 0;
-  list.forEach((p, k) => { m4.makeTranslation(p[0], p[1], p[2]); scrolls.setMatrixAt(k, m4); if (rand() < 0.12) { m4.makeTranslation(p[0], p[1], p[2] + 0.13); ties.setMatrixAt(nt++, m4); } });
-  ties.count = nt; scrolls.receiveShadow = true;
-  temple.add(scrolls, ties);
-  // mesa baixa com os seis pergaminhos de cordão vermelho
-  const tz = -2.6, ty = PH + 0.45;
-  box(6.8, 0.08, 1.0, M_wood, 0, ty, tz);
-  for (const x of [-3.2, 3.2]) for (const z of [-0.4, 0.4]) box(0.1, 0.45, 0.1, M_dark, x, PH + 0.22, tz + z);
-  const special = new THREE.CylinderGeometry(0.075, 0.075, 0.62, 14); special.rotateZ(Math.PI / 2);
-  const tie = new THREE.TorusGeometry(0.082, 0.016, 6, 16); tie.rotateY(Math.PI / 2);
-  temple.userData.specialGlows = [];
-  SCROLLS.forEach((sc, i) => {
-    const x = -2.75 + i * 1.1;
-    part(special, new THREE.MeshStandardMaterial({ color: '#d9d5c9', roughness: 0.85, emissive: '#ffffff', emissiveIntensity: 0.15 }), x, ty + 0.12, tz);
-    part(tie, M_redLamp, x + 0.12, ty + 0.12, tz, temple, false);
-    part(new THREE.BoxGeometry(0.5, 0.05, 0.22), M_dark, x, ty + 0.06, tz);
-    const gl = glowSprite(new THREE.Color(1.0, 1.0, 1.05), 0.42); gl.position.set(x, ty + 0.2, tz); temple.add(gl); temple.userData.specialGlows.push(gl);
-    interactables.push({ pos: new V3(T0.x + x, T0.y + PH, T0.z + tz + 0.75), r: 0.85, label: `abrir o pergaminho ${sc.num}`, action: () => openScroll(i) });
+  const m4 = new THREE.Matrix4();
+  list.forEach((p, k) => { m4.makeTranslation(p[0], p[1], p[2]); scrolls.setMatrixAt(k, m4); });
+  scrolls.receiveShadow = true;
+  temple.add(scrolls);
+  const specialGeo = new THREE.CylinderGeometry(0.068, 0.068, 0.52, 14); specialGeo.rotateX(Math.PI / 2);
+  const tieGeo = new THREE.TorusGeometry(0.073, 0.013, 6, 16);
+  temple.userData.shelfScrolls = [];
+  hidden.forEach((idx, key) => {
+    const i = Math.floor(key / 100), j = key % 100, x = sx0 + (i + 0.5) * cw, y = sy0 + j * ch + 0.09;
+    const mat = new THREE.MeshStandardMaterial({ color: '#d9d5c9', roughness: 0.85, emissive: '#ffffff', emissiveIntensity: 0.05 });
+    const mesh = part(specialGeo, mat, x, y, sz + 0.08, temple, false);     // um pouco para fora dos outros
+    part(tieGeo, M_redLamp, x, y, sz + 0.25, temple, false);
+    const it = { pos: new V3(T0.x + x, T0.y + PH, T0.z - 4.2), r: 0.55, label: 'abrir o pergaminho de cordão vermelho', action: () => openScroll(idx), mesh };
+    interactables.push(it); temple.userData.shelfScrolls.push(it);
   });
   // luz quente do salão (lanternas de chão, andon)
   for (const x of [-5.6, 5.6]) {
@@ -244,11 +246,10 @@ export function hipRoof(hw, hd, eaveY, height, upturn, thick = 0.38) {
   }
   const plC = new THREE.PointLight('#ffffff', 10, 11, 2); plC.position.set(0, PH + 3.6, -1.5); temple.add(plC);
 
-  // colisões: paredes (vão da porta aberto), estante, mesa, pilares internos
+  // colisões: paredes (vão da porta aberto), estante, pilares internos
   wallLine(-8, 4.5, -2.0, 4.5); wallLine(2.0, 4.5, 8, 4.5);
   wallLine(-8, 4.5, -8, -5.5); wallLine(8, 4.5, 8, -5.5); wallLine(-8, -5.5, 8, -5.5);
   wallLine(-6.5, -4.85, 6.5, -4.85, 0.3);
-  wallLine(-3.3, tz, 3.3, tz, 0.45);
   for (const x of [-4.5, 4.5]) colliders.push({ x: T0.x + x, z: T0.z - 1, r: 0.35, temple: true });
   for (const x of [-8, -5.4, -1.9, 1.9, 5.4, 8]) colliders.push({ x: T0.x + x, z: T0.z + 4.62, r: 0.35, temple: true });
 }
@@ -308,5 +309,6 @@ export function updateTemple(dt, t) {
   const k = ease(doorOpen);
   const [dl, dr] = temple.userData.doors;
   dl.position.x = -0.95 - 1.85 * k; dr.position.x = 0.95 + 1.85 * k;
-  temple.userData.specialGlows.forEach((gl, i) => { gl.material.opacity = (SCROLLS[i].read ? 0.25 : 0.65) + Math.sin(t * 2 + i) * 0.15; });
+  // o pergaminho de cordão vermelho à sua frente brilha de leve
+  for (const it of temple.userData.shelfScrolls) it.mesh.material.emissiveIntensity = it === INTERACT.current ? 0.5 + 0.2 * Math.sin(t * 6) : 0.05;
 }

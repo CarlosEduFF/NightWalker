@@ -35,4 +35,29 @@ export const SCROLLS = [
     'se ninguém tiver pressa de ver tudo.', '',
     'Fique. A noite é longa',
     'e os pergaminhos não terminam.'] },
+  // outros pergaminhos de cordão vermelho na estante (para a busca não ser óbvia)
+  { num: '第七巻', title: 'Inventário', lines: [
+    'Arroz: três sacos.',
+    'Óleo de lamparina: pouco.',
+    'Pergaminhos novos: nenhum desde o inverno.'] },
+  { num: '第八巻', title: 'Sem título', lines: [
+    '(o papel está em branco,',
+    'exceto por uma mancha de chá)'] },
+  { num: '第九巻', title: 'Aos monges', lines: [
+    'Não deixem a porta aberta depois do anoitecer.', '',
+    'As sombras não entram,',
+    'mas gostam de olhar.'] },
+  { num: '第十巻', title: 'Sino', lines: [
+    'O sino tocou sozinho três vezes.',
+    'Ninguém subiu a escada.',
+    'Ninguém desceu.'] },
+  { num: '第十一巻', title: 'Receita', lines: [
+    'Folhas de chá, água quente, paciência.',
+    'Mais paciência.',
+    'Ainda mais.'] },
+  { num: '第十二巻', title: 'Fragmento', lines: [
+    '…e quando a fumaça bater no peito como um tambor,',
+    'não fuja:',
+    'corte entre um golpe e outro,',
+    'e guarde o que ela deixar cair.'] },
 ];

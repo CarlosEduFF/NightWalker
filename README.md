@@ -4,6 +4,15 @@ Um andarilho, uma lâmina, a noite. Jogo 3D em preto e branco (com acentos verme
 
 Floresta na névoa, sombras de olhos vermelhos, um templo com pergaminhos, uma lápide que guarda uma senha e Ikari, o gorila da cólera.
 
+### Fase 1 · A floresta da cólera
+
+A escada branca desce do céu quando a floresta fica em paz: **as quatro lanternas acesas**, **Ikari silenciado** e **o campo todo vermelho** (60 sombras). No topo, sobre as nuvens, um portão de dois andares com faces de oni leva ao Capítulo II.
+
+- **O verso rasgado**: o começo está na estante do templo, o meio na caverna sob o poço velho (além do rio), o fim com uma sombra ladra que foge.
+- **Lanternas**: reze diante delas; a oração chama uma onda de sombras (cemitério, ponte, bambuzal-labirinto, colina).
+- **Shiro, o monge fantasma**, no salão do templo, explica a fase e diz o que falta. **Santuários (祠)**: descansar, salvar, usar o altar e renascer.
+- **Inimigos**: sombras, rastejantes (só o corte diagonal ou pular em cima), arqueiras (rebata a flecha), a sombra-espelho (repete seus golpes com atraso) e a ladra.
+
 ## Começar
 
 ```bash
@@ -24,8 +33,10 @@ Abre em `http://localhost:5173`. O navegador recarrega sozinho a cada alteraçã
 ## Controles
 
 `W A S D` andar · `Shift` correr · `Espaço` pular · arrastar o mouse gira a câmera · `scroll` zoom
-`F` sacar/guardar a katana · clique golpeia · `E` interagir · `V` Altar das Almas · `R` vermelho/P&B · `Esc` pausa
-Botão direito (ou `Q`): segunda mão — toque usa o item (terço: escudo); segure para rezar e recarregar
+`F` sacar/guardar a katana · clique golpeia · `E` interagir · `J` diário · `R` vermelho/P&B · `Esc` pausa
+`C` (segurar) rezar: ajoelha, cura e acende lanternas · `V` Altar das Almas (só num santuário)
+Botão direito (ou `Q`): Escudo de Bênção do terço (recarrega sozinho)
+Técnicas do altar: aparar (golpear no instante do ataque) · `X` avanço · segurar o clique com a katana guardada: saque carregado
 
 ## Estrutura
 
@@ -43,13 +54,13 @@ src/
   core/                 base: parâmetros da URL, matemática/ruído, texturas, geometria, renderer
   world/                terreno, céu e luzes, floresta, grama, flores, partículas de luz, colisores
   render/               pós-processamento (P&B, bloom, grão) e estado da câmera
-  game/                 estado compartilhado, vida/dano, almas e progresso salvo, recomeçar
-  player/               personagem (.glb), ciclo de marcha, IK dos braços, saque e golpes, cachecol, terço (escudo)
+  game/                 estado compartilhado, vida/dano, almas e progresso salvo, objetivos da fase, recomeçar
+  player/               personagem (.glb), marcha, IK, saque e golpes, cachecol, terço (escudo), oração, técnicas
   fx/                   partículas compartilhadas (fumaça, faíscas)
-  enemies/              sombras de olhos vermelhos e o chefe Ikari
-  places/               templo 詩庫 (torii, tōrō), lápide, textos dos pergaminhos
+  enemies/              sombras, rastejantes, arqueiras, sombra-espelho, sombra ladra e o chefe Ikari
+  places/               templo 詩庫, lápide e cemitério, rio e ponte, bambuzal, poço e caverna, santuários, lanternas, monge, escada e portão
   systems/              interação (E) com objetos próximos
-  ui/                   menu, Altar das Almas (abas Atributos e Itens), interfaces sobrepostas, leitor de pergaminho
+  ui/                   menu, Altar das Almas (Atributos, Técnicas, Itens), diário, falas, leitor de pergaminho
   input/                teclado, mouse e redimensionamento
 ```
 
@@ -63,14 +74,15 @@ src/
 
 ## Atalhos de teste (na URL)
 
-`?low` qualidade baixa · `?jogar` pula o menu · `?ir=templo|salao|estante|lapide` leva o andarilho até lá ·
+`?low` qualidade baixa · `?jogar` pula o menu · `?ir=templo|salao|estante|lapide|ponte|bambu|poco|caverna|lanterna|escada|portao` leva o andarilho até lá ·
+`?tudo` cumpre todos os objetivos (para ver o fim) · `?rezar` reza sozinho ·
 `?terco` começa com o terço · `?terco=chao` o terço cai ao lado ·
 `?chefe` invoca o Ikari (`?chefe=luta` já fora do chão) · `?perto` sombras nascem perto · `?demo` anda sozinho ·
 `?T=0.5` congela o saque · `?A=0.12&k=1` congela um golpe · `?cam=yaw,pitch,dist` posiciona a câmera
 
 ## Progresso salvo
 
-Almas, total de sombras mortas (`kills`: as flores avermelham até 60), nível de vida, itens da bolsa (`items`) e melhorias do terço (`terco.rec`, `terco.res`) ficam no `localStorage`
+Almas, total de sombras mortas (`kills`: as flores avermelham até 60), nível de vida, itens da bolsa (`items`), melhorias do terço (`terco.rec`, `terco.res`) e da oração (`reza`), técnicas (`skills`), fragmentos do verso (`frag`), lanternas acesas (`lanterns`), `ikari`, último santuário (`shrine`), conversas com o monge (`monge`), `escada` e `fim` ficam no `localStorage`
 do navegador (chave `nightwalker`). Para zerar, apague os dados do site.
 
-No console do navegador, `window.__nw` expõe `player`, `GAME`, `SHIELD`, `INTERACT` e `keys` para depuração.
+No console do navegador, `window.__nw` expõe `player`, `GAME`, `SHIELD`, `INTERACT`, `keys`, `PRAYER`, `WORLD`, `SKILL`, `prog`, `STAIRS` e `MIRROR` para depuração.

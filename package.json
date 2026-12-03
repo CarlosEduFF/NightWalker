@@ -1,0 +1,24 @@
+{
+  "name": "nightwalker",
+  "private": true,
+  "version": "0.1.0",
+  "description": "NightWalker — um andarilho, uma lâmina, a noite. Jogo 3D em preto e branco no navegador (three.js).",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "build:arquivo": "vite build --mode arquivo && node tools/renomear-release.mjs",
+    "preview": "vite preview",
+    "modelo": "node tools/gerar-andarilho.mjs",
+    "lint": "eslint ."
+  },
+  "dependencies": {
+    "three": "0.170.0"
+  },
+  "devDependencies": {
+    "vite": "^6.0.0",
+    "vite-plugin-singlefile": "^2.1.0",
+    "eslint": "^9.0.0",
+    "globals": "^15.0.0"
+  }
+}

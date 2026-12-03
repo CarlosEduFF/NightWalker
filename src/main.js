@@ -54,6 +54,7 @@ import './game/flow.js';
 import './render/camera-rig.js';
 import './ui/menu.js';
 import './input/controls.js';
+import './input/gamepad.js';
 import * as THREE from 'three';
 import { FLOWERS_FULL_RED, LANTERNS, STAIR, TOMB, WELL } from './config.js';
 import { DEMO, params } from './core/params.js';
@@ -96,6 +97,7 @@ import { updateRosary } from './player/rosary.js';
 import { aviso, fade, openUI } from './ui/overlays.js';
 import { renderAltar } from './ui/altar.js';
 import { cam } from './render/camera-rig.js';
+import { PAD, updateGamepad } from './input/gamepad.js';
 
 // começa com os pés no chão (antes caía da altura 0 até o terreno)
 player.pos.y = groundAt(player.pos.x, player.pos.z);
@@ -163,9 +165,11 @@ renderer.setAnimationLoop(() => {
   if (FX.slowmo > 0) { FX.slowmo -= rdt; dt *= 0.3; }           // aparou: o tempo quase para
   if (GAME.mode === 'pause' || GAME.ui) dt = 0;
   GAME.time += dt;
+  updateGamepad(rdt);
 
   let ix = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0);
   let iz = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0);
+  if (!ix && !iz) { ix = PAD.mx; iz = PAD.mz; }                 // analógico esquerdo do controle
   if (DEMO) { iz = 1; ix = params.has('lado') ? 0 : Math.sin(t * 0.3) * 0.4; }
   if (GAME.dead) { ix = 0; iz = 0; GAME.deadT += dt; }
   if (GAME.mode !== 'play' || GAME.ui) { ix = 0; iz = 0; }

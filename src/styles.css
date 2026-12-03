@@ -198,3 +198,8 @@ body.em-menu #segunda { opacity: 0; }
 #fade.on { opacity: 1; }
 .item-ic.verso { width: 14px; height: 34px; margin-top: -10px; background: #e4dfd2; box-shadow: 0 0 10px rgba(255,255,255,.25); border-top: 3px solid #a3121a; }
 body.em-menu #lanterna { opacity: 0; }
+/* controle: botão escolhido com o direcional */
+button.foco { color: #fff !important; text-shadow: 0 0 10px rgba(255,255,255,.6); outline: 1px solid rgba(196,22,29,.8); outline-offset: 4px; }
+#menu .pad-linha { color: #8a8a8a; font-size: 15px; }
+#menu .pad-linha b { color: #ccc; font-weight: normal; margin-right: 6px; }
+.lp-pad { display: block; color: #666; font-size: 14px; font-style: italic; }

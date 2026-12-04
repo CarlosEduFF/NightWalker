@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import { params } from '../core/params.js';
 import { M4, Q4, V3, clamp, ease, smooth } from '../core/math.js';
 import { scene } from '../core/renderer.js';
-import { GAME } from '../game/state.js';
+import { FX, GAME, SKILL, player } from '../game/state.js';
+import { smokeBurst, sparks } from '../fx/particles.js';
 import { B, LEFT_REST, REST, hero } from './character.js';
 import { _q, blendMat, solveArm } from './ik.js';
 
@@ -104,7 +105,21 @@ export const YOKO = (() => {
   const P = (pos, d) => { const v = new V3(...d).normalize(); return swordPose(new V3(...pos), v, new V3(v.z, 0, -v.x)); };
   return { W: P([-0.36, 1.28, 0.14], [-0.62, 0.05, -0.78]), M: P([0.0, 1.25, 0.42], [0, 0.05, 1]), E: P([0.26, 1.2, 0.36], [0.85, 0, 0.45]) };
 })();
-export const ATK = { active: false, t: 0, kind: 1, queued: false, keys: KESA, from: null };
+// Ataque pesado (△ / R): kiriotoshi, corte vertical de cima para baixo. Prepara devagar, corta rápido e,
+// no fim do corte, a lâmina bate no chão e solta uma onda curta à frente (usa o golpe em área de SKILL.sweep).
+export const HEAVY = (() => {
+  const dW = new V3(0, 0.8, -0.6).normalize(), dM = new V3(0, 0.45, 0.89).normalize(), dE = new V3(0, -0.55, 0.83).normalize();
+  const a1 = new V3().crossVectors(dW, dM).normalize(), a2 = new V3().crossVectors(dM, dE).normalize(), aM = a1.clone().add(a2).normalize();
+  const fio = (ax, d) => new V3().crossVectors(ax, d);
+  return {
+    W: swordPose(new V3(0.0, 1.66, 0.08), dW, fio(a1, dW)),        // acima da cabeça, ponta para trás
+    M: swordPose(new V3(0.0, 1.45, 0.45), dM, fio(aM, dM)),
+    E: swordPose(new V3(0.0, 0.84, 0.44), dE, fio(a2, dE)),        // termina baixo, à frente
+  };
+})();
+export const HEAVY_R = 2.8, HEAVY_COOL = 0.5;
+// ATK.t corre no "tempo do golpe rápido"; no pesado ele anda mais devagar na preparação e na volta
+export const ATK = { active: false, t: 0, kind: 1, queued: false, keys: KESA, from: null, heavy: false, hit: false, cool: 0 };
 export const TW = 0.085, TM = 0.125, TE = 0.165, TH = 0.22, ATK_DUR = 0.42;   // preparação, meio, fim do corte, segura, volta
 // Guarda atual: chudan parado/andando; correndo, a espada vai para trás numa mão só (estilo ninja)
 export const RUN_HOLD = swordPose(new V3(-0.32, 0.92, -0.35), new V3(-0.15, 0.2, -1), new V3(0, -1, 0));
@@ -119,15 +134,37 @@ export function attack() {
   if (ATK.active) { ATK.queued = true; return; }                                    // guarda o próximo golpe
   startAttack(null);
 }
-export function startAttack(from) { ATK.active = true; ATK.t = 0; ATK.kind ^= 1; ATK.keys = ATK.kind ? YOKO : KESA; ATK.from = from; BLADE.prev = null; }
+export function heavyAttack() {
+  if (GAME.dead) return;
+  if (DRAW.state === 'sheathed') { DRAW.fast = true; toggleDraw(); ATK.queued = 'heavy'; return; }
+  if (DRAW.state !== 'drawn' || ATK.active || ATK.cool > 0) { ATK.queued = 'heavy'; return; }
+  startAttack(null, true);
+}
+export function startAttack(from, heavy = false) {
+  ATK.active = true; ATK.t = 0; ATK.from = from; ATK.heavy = heavy; ATK.hit = false; BLADE.prev = null;
+  if (heavy) ATK.keys = HEAVY; else { ATK.kind ^= 1; ATK.keys = ATK.kind ? YOKO : KESA; }
+}
+// a lâmina do pesado bate no chão: tremor, faíscas e a onda à frente
+function heavyImpact() {
+  const dir = new V3(Math.sin(player.yaw), 0, Math.cos(player.yaw));
+  const at = player.pos.clone().addScaledVector(dir, 1.3);
+  SKILL.sweep = { origin: player.pos.clone(), dir, r: HEAVY_R, wait: 0, fire: false, k: 0.5 };
+  FX.shake = Math.max(FX.shake, 0.26); FX.hitStop = Math.max(FX.hitStop, 0.06);
+  sparks.emit(at.clone().setY(at.y + 0.15), 34, 6, 1.2, 0.45);
+  smokeBurst.emit(at.clone().setY(at.y + 0.3), 26, 2.6, 0.8, 0.9);
+}
 export const FREEZE_A = params.has('A') ? +params.get('A') : null;   // teste: congela o golpe num instante (?A=0.12&k=1)
 export function stepAttack(dt) {
   if (FREEZE_A !== null) { ATK.active = true; ATK.t = FREEZE_A; ATK.keys = params.get('k') === '1' ? YOKO : KESA; return; }
-  if (!ATK.active) { if (ATK.queued && DRAW.state === 'drawn') { ATK.queued = false; startAttack(null); } return; }
-  ATK.t += dt;
+  ATK.cool = Math.max(0, ATK.cool - dt);
+  const next = () => { const h = ATK.queued === 'heavy'; if (h && (ATK.cool > 0 || (ATK.active && ATK.heavy))) return false;   // pesado não emenda em pesado
+    ATK.queued = false; return h ? 'heavy' : 'light'; };
+  if (!ATK.active) { if (ATK.queued && DRAW.state === 'drawn') { const n = next(); if (n) startAttack(null, n === 'heavy'); } return; }
+  ATK.t += dt * (!ATK.heavy ? 1 : ATK.t < TW ? 0.25 : ATK.t < TH ? 0.9 : 0.45);
+  if (ATK.heavy && !ATK.hit && ATK.t >= TE) { ATK.hit = true; heavyImpact(); }
   // emenda: o próximo golpe começa direto de onde o anterior terminou, sem voltar à guarda
-  if (ATK.queued && ATK.t >= TH) { const from = attackPose(); ATK.queued = false; startAttack(from); return; }
-  if (ATK.t >= ATK_DUR) ATK.active = false;
+  if (ATK.queued && ATK.t >= TH) { const n = next(); if (n) { startAttack(attackPose(), n === 'heavy'); return; } }
+  if (ATK.t >= ATK_DUR) { if (ATK.heavy) ATK.cool = HEAVY_COOL; ATK.active = false; }
 }
 export function attackPose() {
   const t = ATK.t, K = ATK.keys, from = ATK.from || GUARD;
@@ -142,8 +179,9 @@ export function attackBody() {
   if (!ATK.active) return { turn: 0, lean: 0, crouch: 0, lunge: 0 };
   const t = ATK.t;
   const wind = smooth(0, TW, t) * (1 - smooth(TW, TM + 0.03, t));
-  const hit = smooth(TW, TE, t) * (1 - smooth(TH, ATK_DUR, t));
-  return { turn: -0.3 * wind + 0.35 * hit, lean: 0.12 * hit, crouch: -0.045 * hit, lunge: t > TW - 0.02 && t < TE + 0.04 ? 4.5 : 0 };
+  const hit = smooth(TW, TE, t) * (1 - smooth(TH, ATK_DUR, t)), cut = t > TW - 0.02 && t < TE + 0.04;
+  if (ATK.heavy) return { turn: -0.08 * wind + 0.1 * hit, lean: -0.1 * wind + 0.26 * hit, crouch: -0.1 * hit, lunge: cut ? 6 : 0 };   // inclina para trás e desce o corpo no corte
+  return { turn: -0.3 * wind + 0.35 * hit, lean: 0.12 * hit, crouch: -0.045 * hit, lunge: cut ? 4.5 : 0 };
 }
 // Rastro de luz da lâmina durante o corte
 export const trail = (() => {

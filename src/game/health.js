@@ -9,7 +9,7 @@ export const PARRY_WIN = 0.16;   // segundos depois do clique em que um golpe re
 export function damage(n, from) {
   if (GAME.dead) return 'nada';
   if (SKILL.inv > 0) return 'esquiva';
-  if (n >= 4 && SKILL.unlocked.aparar && ATK.active && ATK.t < PARRY_WIN) {
+  if (n >= 4 && SKILL.unlocked.aparar && ATK.active && !ATK.heavy && ATK.t < PARRY_WIN) {
     FX.slowmo = 0.5; FX.shake = Math.max(FX.shake, 0.16); SKILL.parryFlash = 1;
     if (from) sparks.emit(from, 34, 6, 1.4, 0.5);
     return 'aparou';

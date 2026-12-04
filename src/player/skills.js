@@ -12,7 +12,7 @@ import { prog, saveProg } from '../game/souls.js';
 // Saque carregado: com a katana guardada, segure o clique e solte: um iai que corta tudo à frente.
 export const TECNICAS = {
   aparar: { nome: 'Aparar', custo: 30, desc: 'Golpeie no instante em que o ataque chega: o dano some e a sombra se desfaz.' },
-  avanco: { nome: 'Avanço', custo: 25, desc: '<b>X</b>: um disparo rápido; nada o atinge durante o avanço.' },
+  avanco: { nome: 'Avanço', custo: 25, desc: '<b>X</b> (L3 no controle): um disparo rápido; nada o atinge durante o avanço.' },
   iai: { nome: 'Saque carregado', custo: 45, desc: 'Katana guardada: <b>segure o clique</b> e solte para um iai que corta tudo à frente.' },
 };
 const syncSkills = () => Object.assign(SKILL.unlocked, prog.skills);
@@ -37,7 +37,7 @@ export function dash() {
 const arc = new THREE.Mesh(new THREE.RingGeometry(1.2, 5.2, 40, 1, -1.05, 2.1),
   new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 0.5, 0.45), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
 arc.rotation.order = 'YXZ'; scene.add(arc);
-let arcT = 9;
+let arcT = 9, arcK = 1;
 const glint = new THREE.Sprite(new THREE.SpriteMaterial({ map: (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, '#fff'); gr.addColorStop(0.2, 'rgba(255,60,50,.8)'); gr.addColorStop(1, 'rgba(255,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })(), color: new THREE.Color(3, 1, 1), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, fog: false }));
 glint.visible = false; scene.add(glint);
 
@@ -73,7 +73,7 @@ export function updateSkills(dt, t) {
   if (sw) {
     if (sw.fire) SKILL.sweep = null;
     else if ((sw.wait -= dt) <= 0) {
-      sw.fire = true; arcT = 0; sw.origin.copy(player.pos);
+      sw.fire = true; arcT = 0; arcK = sw.k || 1; sw.origin.copy(player.pos);
       arc.position.copy(player.pos).add(new V3(0, 1.05, 0));
       arc.rotation.set(-Math.PI / 2, 0, 0); arc.rotation.y = Math.atan2(sw.dir.x, sw.dir.z) - Math.PI / 2;
       sparks.emit(player.pos.clone().add(sw.dir.clone().multiplyScalar(2).add(new V3(0, 1, 0))), 40, 7, 1, 0.5);
@@ -81,7 +81,7 @@ export function updateSkills(dt, t) {
   }
   arcT += dt;
   arc.material.opacity = arcT < 0.35 ? 0.85 * (1 - arcT / 0.35) : 0;
-  arc.scale.setScalar(0.7 + 0.5 * Math.min(1, arcT / 0.15));
+  arc.scale.setScalar((0.7 + 0.5 * Math.min(1, arcT / 0.15)) * arcK);
 }
 // os inimigos perguntam: estou dentro do corte do saque carregado (neste quadro)?
 export function inSweep(p, extra = 0) {

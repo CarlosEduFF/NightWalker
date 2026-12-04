@@ -51,6 +51,7 @@ import './places/sky-stair.js';
 import './ui/altar.js';
 import './ui/journal.js';
 import './game/flow.js';
+import './game/saves.js';
 import './render/camera-rig.js';
 import './ui/menu.js';
 import './input/controls.js';
@@ -98,9 +99,12 @@ import { aviso, fade, openUI } from './ui/overlays.js';
 import { renderAltar } from './ui/altar.js';
 import { cam } from './render/camera-rig.js';
 import { PAD, updateGamepad } from './input/gamepad.js';
+import { restorePosition, updateSaves } from './game/saves.js';
 
 // começa com os pés no chão (antes caía da altura 0 até o terreno)
 player.pos.y = groundAt(player.pos.x, player.pos.z);
+// save: volta para onde o andarilho estava (os testes ?ir= mandam em outro lugar)
+if (!params.has('ir') && restorePosition()) cam.yaw = cam.dYaw = player.yaw + Math.PI;
 
 // Testes: ?demo anda sozinho · ?saque saca a espada após 2 s · ?cam=yaw,pitch,dist · ?parado
 if (params.has('saque')) setTimeout(toggleDraw, 2000);
@@ -166,6 +170,7 @@ renderer.setAnimationLoop(() => {
   if (GAME.mode === 'pause' || GAME.ui) dt = 0;
   GAME.time += dt;
   updateGamepad(rdt);
+  updateSaves(dt);
 
   let ix = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0);
   let iz = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0);

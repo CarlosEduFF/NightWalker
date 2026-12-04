@@ -19,11 +19,17 @@
         <div class="linha"></div>
         <nav>
           <button data-a="jogar" id="btnJogar">Jogar</button>
+          <button data-a="saves" class="so-pausa">Saves</button>
           <button data-a="recomecar" class="so-pausa">Recomeçar</button>
           <button data-a="controles">Controles</button>
           <button data-a="opcoes">Opções</button>
         </nav>
-        <div class="panel" id="p-controles">
+        <div class="panel lateral" id="p-saves">
+          <div class="pn-tit">Escolha o save</div>
+          <div id="slots"></div>
+          <p class="ctl-nota">O jogo salva sozinho: a posição a cada poucos segundos e o progresso a cada conquista.</p>
+        </div>
+        <div class="panel lateral" id="p-controles">
           <table class="ctl">
             <thead>
               <tr><th>Ação</th><th>Teclado e mouse</th><th>PlayStation</th></tr>

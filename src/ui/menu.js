@@ -2,6 +2,7 @@ import { LOW, params } from '../core/params.js';
 import { GAME, player } from '../game/state.js';
 import { updateSoulsUI, upgradeLife } from '../game/souls.js';
 import { restart } from '../game/flow.js';
+import { SLOT, SLOTS, slotInfo, switchSlot, takeAutoStart, wipeSlot } from '../game/saves.js';
 import { cam } from '../render/camera-rig.js';
 
 // ---------------------------------------------------------------- menu (NightWalker)
@@ -26,14 +27,45 @@ export function startPlay() {
 export const optQual = document.getElementById('optQual');
 optQual.textContent = LOW ? 'baixa' : 'alta';
 updateSoulsUI();
+
+// ---- saves: três cartões; o slot em uso continua, os outros recarregam a página já nele
+const KANJI = ['一', '二', '三'];
+function renderSlots() {
+  let html = '';
+  for (let n = 1; n <= SLOTS; n++) {
+    const s = slotInfo(n), atual = n === SLOT;
+    const tags = s ? [
+      `<span class="alma"></span>${s.souls} almas`, `verso ${s.frags}/3`, `lanternas ${s.lanterns}/${s.lanternsMax}`, `técnicas ${s.skills}/3`,
+      s.ikari ? 'Ikari silenciado' : '', s.terco ? 'terço' : '', s.fim ? 'portão aberto' : '',
+    ].filter(Boolean).map((t) => `<span>${t}</span>`).join('') : '';
+    html += `<div class="slot${atual ? ' atual' : ''}${s ? '' : ' vazio'}">` +
+      `<button class="slot-btn" data-slot="${n}"><span class="slot-n">${KANJI[n - 1]}</span><span class="slot-corpo">` +
+      `<span class="slot-tit"><b>Save ${n}</b>${atual ? '<em>em uso</em>' : ''}</span>` +
+      (s ? `<small>${s.region} · ${s.tempo} jogados${s.salvo ? ` · ${s.salvo}` : ''}</small><span class="slot-tags">${tags}</span>`
+        : '<small>vazio · começar um novo jogo</small>') +
+      '</span></button>' +
+      (s ? `<button class="slot-apagar" data-apagar="${n}">apagar</button>` : '') + '</div>';
+  }
+  document.getElementById('slots').innerHTML = html;
+}
+function togglePanel(id) {
+  const el = document.getElementById('p-' + id), open = el.classList.contains('on');
+  document.querySelectorAll('#menu .panel').forEach((x) => x.classList.remove('on'));
+  if (!open) { if (id === 'saves') renderSlots(); el.classList.add('on'); }
+}
+// trocou de slot: a página recarregou, entra direto
+if (takeAutoStart() && !TESTE) startPlay();
+
 menuEl.addEventListener('click', (e) => {
   const a = e.target.closest('button'); if (!a) return;
-  if (a.dataset.a === 'jogar') startPlay();
+  if (a.dataset.a === 'jogar') { if (GAME.mode === 'pause') startPlay(); else togglePanel('saves'); }
+  else if (a.dataset.slot) { const n = +a.dataset.slot; if (n === SLOT) startPlay(); else switchSlot(n); }
+  else if (a.dataset.apagar) {
+    if (!a.classList.contains('confirma')) { a.classList.add('confirma'); a.textContent = 'apagar mesmo?'; return; }
+    if (!wipeSlot(+a.dataset.apagar)) renderSlots();
+  }
   else if (a.dataset.a === 'recomecar') { restart(); startPlay(); }
   else if (a.id === 'btnUp') upgradeLife();
-  else if (a.dataset.a === 'controles' || a.dataset.a === 'opcoes' || a.dataset.a === 'vida') {
-    const el = document.getElementById('p-' + a.dataset.a), open = el.classList.contains('on');
-    document.querySelectorAll('#menu .panel').forEach((x) => x.classList.remove('on'));
-    if (!open) el.classList.add('on');
-  } else if (a.id === 'optQual') { const q = new URLSearchParams(location.search); LOW ? q.delete('low') : q.set('low', ''); location.search = q.toString(); }
+  else if (['saves', 'controles', 'opcoes', 'vida'].includes(a.dataset.a)) togglePanel(a.dataset.a);
+  else if (a.id === 'optQual') { const q = new URLSearchParams(location.search); LOW ? q.delete('low') : q.set('low', ''); location.search = q.toString(); }
 });

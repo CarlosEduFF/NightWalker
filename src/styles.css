@@ -200,8 +200,8 @@ body.em-menu #segunda { opacity: 0; }
 body.em-menu #lanterna { opacity: 0; }
 /* controle: botão escolhido com o direcional */
 button.foco { color: #fff !important; text-shadow: 0 0 10px rgba(255,255,255,.6); outline: 1px solid rgba(196,22,29,.8); outline-offset: 4px; }
-/* tabela de controles: abre à direita do menu, sobre a cena */
-#menu #p-controles { position: fixed; right: 5vw; top: 50%; transform: translateY(-50%); width: min(620px, 46vw);
+/* painéis laterais (saves, controles): abrem à direita do menu, sobre a cena */
+#menu .panel.lateral { position: fixed; right: 5vw; top: 50%; transform: translateY(-50%); width: min(620px, 46vw);
                      max-height: 92vh; overflow-y: auto; margin: 0; padding: 18px 24px 14px; line-height: 1.35;
                      background: rgba(6,6,7,.9); border: 1px solid #262626; border-top: 2px solid #a3121a;
                      box-shadow: 0 20px 60px rgba(0,0,0,.6); scrollbar-width: thin; scrollbar-color: #444 transparent; }
@@ -226,9 +226,33 @@ button.foco { color: #fff !important; text-shadow: 0 0 10px rgba(255,255,255,.6)
 #menu .ps.dpad { border-radius: 4px; }
 #menu .ps.stick { border-radius: 50%; width: 24px; height: 24px; padding: 0; font-size: 12px; background: radial-gradient(circle, #2a2a2a 40%, transparent 42%); }
 #menu .ctl-nota { margin: 12px 0 0; font-size: 14px; line-height: 1.5; color: #6f6f6f; font-style: italic; }
-#menu:has(#p-controles.on) .rodape { opacity: 0; }
+#menu:has(.panel.lateral.on) .rodape { opacity: 0; }
+/* saves */
+#menu #p-saves { width: min(500px, 42vw); }
+#menu .pn-tit { font-size: 12px; letter-spacing: .3em; text-transform: uppercase; color: #777; padding-bottom: 8px; border-bottom: 1px solid #333; margin-bottom: 6px; }
+#menu .slot { position: relative; border-bottom: 1px solid #1c1c1c; }
+#menu .slot .slot-btn { display: flex; gap: 16px; align-items: flex-start; width: 100%; text-align: left; border: 0; padding: 14px 8px 14px 4px;
+                        color: #ccc; transition: background .2s; }
+#menu .slot .slot-btn:hover, #menu .slot .slot-btn.foco { background: rgba(255,255,255,.035); }
+#menu .slot-n { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border: 1px solid #444; border-radius: 3px;
+                font-size: 20px; color: #bbb; transform: rotate(-3deg); }
+#menu .slot.atual .slot-n { background: #a3121a; border-color: #a3121a; color: #f3e9e4; box-shadow: 0 0 18px rgba(170,10,20,.35); }
+#menu .slot-corpo { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+#menu .slot-corpo b { font-weight: 400; font-size: 20px; letter-spacing: .14em; text-transform: uppercase; color: #eee; }
+#menu .slot-corpo em { font-size: 12px; letter-spacing: .2em; text-transform: uppercase; color: #c4161d; font-style: normal; margin-left: 10px; }
+#menu .slot-tit { display: flex; align-items: baseline; }
+#menu .slot-corpo small { font-size: 14px; color: #888; font-style: italic; }
+#menu .slot.vazio .slot-corpo b { color: #8a8a8a; }
+#menu .slot.vazio .slot-n { border-style: dashed; color: #555; }
+#menu .slot-tags { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 4px; font-size: 13px; color: #a8a8a8; line-height: 1.5; }
+#menu .slot-tags span { display: inline-flex; align-items: center; gap: 6px; }
+#menu .slot-tags .alma { width: 7px; height: 7px; border-radius: 50%; background: #fff; box-shadow: 0 0 6px 2px rgba(255,255,255,.5); }
+#menu .slot .slot-apagar { position: absolute; right: 6px; top: 16px; font-size: 12px; letter-spacing: .12em; color: #666; border-bottom-color: #333; }
+#menu .slot .slot-apagar:hover, #menu .slot .slot-apagar.foco { color: #e57d7d; }
+#menu .slot .slot-apagar.confirma { color: #e57d7d; border-color: #c4161d; }
 @media (max-width: 900px) {
-  #menu #p-controles { position: static; transform: none; width: auto; max-height: 46vh; margin-top: 18px; padding: 14px 16px; }
+  #menu .panel.lateral { position: static; transform: none; width: auto; max-height: 46vh; margin-top: 18px; padding: 14px 16px; }
   #menu .ctl { font-size: 14px; }
+  #menu #p-saves { width: auto; }
 }
 .lp-pad { display: block; color: #666; font-size: 14px; font-style: italic; }

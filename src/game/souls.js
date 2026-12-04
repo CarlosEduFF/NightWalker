@@ -7,8 +7,20 @@ import { sparks } from '../fx/particles.js';
 
 // ---------------------------------------------------------------- almas e evolução da vida
 // Cada sombra cortada solta 1 alma. Com almas, a vida máxima sobe: custo 10, 20, 40, 80… (dobra a cada nível).
-export const SAVE_KEY = 'nightwalker';
-export const prog = Object.assign({ souls: 0, level: 0 }, (() => { try { return JSON.parse(localStorage.getItem(SAVE_KEY) || '{}'); } catch { return {}; } })());
+// Três saves: cada um num item do localStorage; o slot ativo fica guardado à parte (trocar de slot recarrega a página).
+export const SLOTS = 3;
+export const slotKey = (n) => `nightwalker-${n}`;
+const SLOT_KEY = 'nightwalker-slot';
+try {   // migração: o save único antigo vira o Save 1
+  const old = localStorage.getItem('nightwalker');
+  if (old !== null) { if (localStorage.getItem(slotKey(1)) === null) localStorage.setItem(slotKey(1), old); localStorage.removeItem('nightwalker'); }
+} catch { }
+export const SLOT = (() => { try { const n = +localStorage.getItem(SLOT_KEY); return n >= 1 && n <= SLOTS ? n : 1; } catch { return 1; } })();
+export const setActiveSlot = (n) => { try { localStorage.setItem(SLOT_KEY, String(n)); } catch { } };
+export const SAVE_KEY = slotKey(SLOT);
+let saveBlocked = false;
+export const blockSave = () => { saveBlocked = true; };   // antes de apagar o slot em uso e recarregar
+export const prog =Object.assign({ souls: 0, level: 0 }, (() => { try { return JSON.parse(localStorage.getItem(SAVE_KEY) || '{}'); } catch { return {}; } })());
 prog.kills = prog.kills || 0;                            // sombras mortas no total (as flores avermelham com isso)
 prog.items = prog.items || {};                          // bolsa: { terco: true }
 prog.terco = Object.assign({ rec: 0, res: 0 }, prog.terco);   // melhorias do terço: recarga e resistência
@@ -23,7 +35,12 @@ prog.escada = !!prog.escada; prog.fim = !!prog.fim;     // a escada já desceu �
 export const maxHpFor = (lv) => 100 + 25 * lv;
 export const costFor = (lv) => 10 * Math.pow(2, lv);
 GAME.maxHp = maxHpFor(prog.level); GAME.hp = GAME.maxHp;
-export function saveProg() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(prog)); } catch { } }
+prog.tempo = prog.tempo || 0;                           // segundos jogados neste save
+export function saveProg() {
+  if (saveBlocked) return;
+  prog.salvo = Date.now();
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(prog)); } catch { }
+}
 export function updateSoulsUI() {
   document.getElementById('score').innerHTML = `<span class="alma"></span>${prog.souls}<small>almas · <b>V</b> altar</small>`;
 }

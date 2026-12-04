@@ -56,6 +56,8 @@ export function updateGamepad(dt) {
     if (down(B.DOWN) || down(B.RIGHT)) step = 1; else if (down(B.UP) || down(B.LEFT)) step = -1;
     else if (navCool <= 0 && Math.abs(ly) > 0.6) { step = Math.sign(ly); navCool = 0.25; }
     const cur = navigate(box, step);
+    const painel = document.querySelector('#p-controles.on');   // analógico direito rola a tabela de controles
+    if (painel && ry) painel.scrollTop += ry * dt * 600;
     if (down(B.X)) {
       if (GAME.ui === 'lapide' && cur && cur.id === 'lpOk' && prog.frag.every(Boolean)) document.getElementById('lpInput').value = VERSE.join(' ');   // recita o verso conhecido
       if (cur && GAME.ui !== 'fala' && GAME.ui !== 'leitor') cur.click(); else tap('Enter');

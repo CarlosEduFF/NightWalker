@@ -83,14 +83,17 @@
               <tr><td>Altar <small>num santuário
                     祠</small></td><td><kbd>V</kbd></td><td><span
                     class="ps dpad">↑</span></td></tr>
+              <tr><td>Bolsa <small>atributos, técnicas e itens</small></td><td><kbd>Enter</kbd></td><td><span
+                    class="ps gat">Options</span></td></tr>
               <tr><td>Diário</td><td><kbd>J</kbd></td><td><span
-                    class="ps dpad">↓</span><span
-                    class="ps gat">Share</span></td></tr>
+                    class="ps dpad">↓</span></td></tr>
             </tbody>
             <tbody>
               <tr class="grupo"><td colspan="3">Menus e sistema</td></tr>
               <tr><td>Pausa</td><td><kbd>Esc</kbd></td><td><span
-                    class="ps gat">Options</span></td></tr>
+                    class="ps gat">Share</span></td></tr>
+              <tr><td>Trocar de aba <small>bolsa e altar</small></td><td><kbd>clique</kbd></td><td><span
+                    class="ps gat">L1</span><span class="ps gat">R1</span></td></tr>
               <tr><td>Navegar /
                   confirmar</td><td><kbd>mouse</kbd><kbd>Enter</kbd></td><td><span
                     class="ps dpad">↑↓</span><span
@@ -137,17 +140,26 @@
         <div id="lpMsg"></div>
         <div class="lp-botoes"><button id="lpOk">Dizer</button><button
             id="lpSair">Afastar-se</button></div></div></div>
-    <div id="altar" hidden><div class="al-caixa">
-        <div class="al-alma"></div><h2>ALMAS</h2><div class="al-almas"
-          id="altarAlmas"></div>
-        <div class="al-abas"><button
-            data-aba="atributos">Atributos</button><button
-            data-aba="tecnicas">Técnicas</button><button
-            data-aba="itens">Itens</button></div>
-        <div class="al-painel" id="aba-atributos"></div>
-        <div class="al-painel" id="aba-tecnicas"></div>
-        <div class="al-painel" id="aba-itens"></div>
-        <button id="altarFechar">Fechar · V</button></div></div>
+    <div id="altar" class="tela-al" hidden><div class="al-caixa">
+        <header class="al-topo"><div class="al-selo">祠</div>
+          <div class="al-tit"><h2>Altar das Almas</h2><div class="al-sub">troque as almas colhidas por força</div></div>
+          <div class="al-conta"><div class="al-almas"><i class="alma"></i><b>0</b> almas</div></div></header>
+        <nav class="al-abas"><span class="al-lr">L1</span><button data-aba="atributos">Atributos</button><button
+            data-aba="tecnicas">Técnicas</button><button data-aba="itens">Itens</button><span class="al-lr">R1</span></nav>
+        <div class="al-painel" data-painel="atributos"></div>
+        <div class="al-painel" data-painel="tecnicas"></div>
+        <div class="al-painel" data-painel="itens"></div>
+        <footer class="al-rodape"><button class="al-fechar">Fechar · <span class="k-tec">V</span><span class="k-pad">○</span></button></footer></div></div>
+    <div id="bolsa" class="tela-al" hidden><div class="al-caixa">
+        <header class="al-topo"><div class="al-selo">袋</div>
+          <div class="al-tit"><h2>Bolsa</h2><div class="al-sub">o que o andarilho carrega</div></div>
+          <div class="al-conta"><div class="al-vida"></div><div class="al-almas"><i class="alma"></i><b>0</b> almas</div></div></header>
+        <nav class="al-abas"><span class="al-lr">L1</span><button data-aba="atributos">Atributos</button><button
+            data-aba="tecnicas">Técnicas</button><button data-aba="itens">Itens</button><span class="al-lr">R1</span></nav>
+        <div class="al-painel" data-painel="atributos"></div>
+        <div class="al-painel" data-painel="tecnicas"></div>
+        <div class="al-painel" data-painel="itens"></div>
+        <footer class="al-rodape"><button class="al-fechar">Fechar · <span class="k-tec">Enter</span><span class="k-pad">Options</span></button></footer></div></div>
     <div id="fala" hidden><div class="fl-caixa"><div class="nome"></div><div
           class="texto"></div><div class="dica"></div></div></div>
     <div id="diario" hidden><div class="di-caixa"><div
@@ -177,7 +189,7 @@
       <b>F</b> sacar / guardar a katana · <b>clique</b> ataque rápido · <b>E</b>
       interagir ·
       <b>botão direito / Q</b> escudo · <b>C</b> rezar · <b>R</b> ataque pesado · <b>X</b> avanço ·
-      <b>J</b> diário · <b>V</b> altar
+      <b>Enter</b> bolsa · <b>J</b> diário · <b>V</b> altar
       (santuário) · <b>Esc</b> pausa ·
       <b>
         H</b> esconder este texto

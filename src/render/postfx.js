@@ -4,7 +4,6 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
-import { params } from '../core/params.js';
 import { camera, renderer, scene } from '../core/renderer.js';
 
 // ---------------------------------------------------------------- pós-processamento: P&B
@@ -14,7 +13,7 @@ export const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeig
 composer.addPass(bloom);
 composer.addPass(new OutputPass());
 export const bw = new ShaderPass({
-  uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uRed: { value: 0 }, uHurt: { value: 0 }, uRes: { value: new THREE.Vector2(innerWidth, innerHeight) } },
+  uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uRed: { value: 1 }, uHurt: { value: 0 }, uRes: { value: new THREE.Vector2(innerWidth, innerHeight) } },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
   fragmentShader: `
     uniform sampler2D tDiffuse; uniform float uTime; uniform float uRed; uniform float uHurt; uniform vec2 uRes; varying vec2 vUv;
@@ -35,4 +34,3 @@ export const bw = new ShaderPass({
     }`,
 });
 composer.addPass(bw);
-bw.uniforms.uRed.value = params.has('bw') ? 0 : 1;   // vermelho ligado por padrão (R alterna)

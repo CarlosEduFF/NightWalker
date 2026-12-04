@@ -1,5 +1,4 @@
 import { LOW, params } from '../core/params.js';
-import { bw } from '../render/postfx.js';
 import { GAME, player } from '../game/state.js';
 import { updateSoulsUI, upgradeLife } from '../game/souls.js';
 import { restart } from '../game/flow.js';
@@ -24,10 +23,8 @@ export function startPlay() {
   document.body.classList.remove('em-menu');
   document.querySelectorAll('#menu .panel').forEach((x) => x.classList.remove('on'));
 }
-export const optRed = document.getElementById('optRed'), optQual = document.getElementById('optQual');
+export const optQual = document.getElementById('optQual');
 optQual.textContent = LOW ? 'baixa' : 'alta';
-export const syncRed = () => { optRed.textContent = bw.uniforms.uRed.value ? 'ligado' : 'desligado'; };
-syncRed();
 updateSoulsUI();
 menuEl.addEventListener('click', (e) => {
   const a = e.target.closest('button'); if (!a) return;
@@ -38,6 +35,5 @@ menuEl.addEventListener('click', (e) => {
     const el = document.getElementById('p-' + a.dataset.a), open = el.classList.contains('on');
     document.querySelectorAll('#menu .panel').forEach((x) => x.classList.remove('on'));
     if (!open) el.classList.add('on');
-  } else if (a.id === 'optRed') { bw.uniforms.uRed.value = bw.uniforms.uRed.value ? 0 : 1; syncRed(); }
-  else if (a.id === 'optQual') { const q = new URLSearchParams(location.search); LOW ? q.delete('low') : q.set('low', ''); location.search = q.toString(); }
+  } else if (a.id === 'optQual') { const q = new URLSearchParams(location.search); LOW ? q.delete('low') : q.set('low', ''); location.search = q.toString(); }
 });

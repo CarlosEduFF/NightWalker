@@ -9,7 +9,7 @@ import { nextLine } from '../ui/dialog.js';
 import { openJournal } from '../ui/journal.js';
 import { restart } from '../game/flow.js';
 import { cam } from '../render/camera-rig.js';
-import { showMenu, startPlay, syncRed } from '../ui/menu.js';
+import { showMenu, startPlay } from '../ui/menu.js';
 import { renderAltar } from '../ui/altar.js';
 
 // ---------------------------------------------------------------- controles
@@ -33,9 +33,8 @@ addEventListener('keydown', (e) => {
   if (e.code === 'Escape') { if (GAME.mode === 'play') showMenu(true); else if (GAME.mode === 'pause') startPlay(); return; }
   if (e.code === 'KeyV') { if (playing()) openAltar(); return; }
   if (e.code === 'KeyJ') { if (playing()) openJournal(); return; }
-  if (GAME.mode !== 'play' && e.code !== 'KeyR') { if (GAME.mode === 'menu' && e.code === 'Enter') startPlay(); return; }
+  if (GAME.mode !== 'play') { if (GAME.mode === 'menu' && e.code === 'Enter') startPlay(); return; }
   if (GAME.dead && (e.code === 'Enter' || e.code === 'Space') && GAME.deadT > 1.2) restart();
-  if (e.code === 'KeyR') { bw.uniforms.uRed.value = bw.uniforms.uRed.value ? 0 : 1; syncRed(); }
   if (e.code === 'KeyF' && !e.repeat && !ATK.active && !GAME.dead) toggleDraw();
   if (e.code === 'KeyE' && !e.repeat) { if (INTERACT.current) INTERACT.current.action(); else attack(); }
   if (e.code === 'KeyQ' && !e.repeat && !GAME.dead) useShield();   // segunda mão: Escudo de Bênção

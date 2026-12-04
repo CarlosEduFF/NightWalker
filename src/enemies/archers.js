@@ -14,7 +14,10 @@ import { bladeHits, killReward, shadowGeo, shadowMaterial, sheltered, spawnPoint
 // ---------------------------------------------------------------- sombra arqueira
 // Fica longe (13–20 m), estica um arco de fumaça e dispara uma flecha vermelha.
 // A flecha pode ser rebatida com a lâmina (ou aparada): rebatida, volta e desfaz a arqueira.
+// Equilíbrio: mira longa e bem visível, flecha mais lenta e só uma arqueira atira por vez.
 const N = LOW ? 2 : 3, GATE = 14;
+const AIM_T = 1.7, BOLT_SPEED = 13, BOLT_DMG = 6, SHOT_GAP = 2.2;   // mira (s) · velocidade (m/s) · dano · intervalo entre arqueiras (s)
+let nextAim = 0;
 export const archers = [];
 // arco vertical: as pontas para cima e para baixo, a barriga para a frente (+Z depois do giro)
 const bowGeo = new THREE.TorusGeometry(0.6, 0.022, 5, 22, Math.PI * 0.85).rotateZ(-Math.PI * 0.425);
@@ -43,12 +46,12 @@ const bolts = Array.from({ length: 10 }, () => {
 function fire(a, target) {
   const b = bolts.find((x) => x.life <= 0); if (!b) return;
   b.pos.copy(a.pos).add(new V3(0, 1.4, 0));
-  b.vel.copy(target).sub(b.pos).normalize().multiplyScalar(20);
-  b.life = 2.6; b.back = false; b.owner = a;
+  b.vel.copy(target).sub(b.pos).normalize().multiplyScalar(BOLT_SPEED);
+  b.life = 3.6; b.back = false; b.owner = a;
 }
 function spawn(a) {
   a.pos.copy(spawnPoint('arqueira', 20, 38, archers));
-  a.state = 'alive'; a.t = 0; a.cool = 2 + rand() * 2; a.aim = 0; a.g.visible = true;
+  a.state = 'alive'; a.t = 0; a.cool = 3 + rand() * 3; a.aim = 0; a.g.visible = true;
   a.mat.uniforms.uDis.value = 0; a.eyes.forEach((s) => s.material.opacity = 1);
 }
 function kill(a) {
@@ -82,10 +85,10 @@ export function updateArchers(dt, t, striking) {
         vel.copy(to).multiplyScalar(-want).add(new V3(-to.z, 0, to.x).multiplyScalar(a.side * (a.aim > 0 ? 0.3 : 1.6)));
         if (Math.sin(t * 0.5 + a.seed) > 0.97) a.side *= -1;
         a.cool -= dt;
-        if (a.cool <= 0 && a.aim <= 0 && d < 30) a.aim = 0.001;
+        if (a.cool <= 0 && a.aim <= 0 && d < 28 && GAME.time >= nextAim) { a.aim = 0.001; nextAim = GAME.time + AIM_T + SHOT_GAP; }   // uma de cada vez
         if (a.aim > 0) {
           a.aim += dt;
-          if (a.aim >= 1.1) { fire(a, chest.clone().addScaledVector(new V3(Math.sin(player.yaw), 0, Math.cos(player.yaw)), Math.min(player.vel, 8) * 0.3)); a.aim = 0; a.cool = 3.2 + rand() * 2; }
+          if (a.aim >= AIM_T) { fire(a, chest.clone().addScaledVector(new V3(Math.sin(player.yaw), 0, Math.cos(player.yaw)), Math.min(player.vel, 8) * 0.1)); a.aim = 0; a.cool = 5.5 + rand() * 2.5; }
         }
       } else { a.aim = 0; vel.set(Math.sin(t * 0.3 + a.seed), 0, Math.cos(t * 0.27 + a.seed)).multiplyScalar(0.6); }
       a.pos.addScaledVector(vel, dt);
@@ -94,8 +97,9 @@ export function updateArchers(dt, t, striking) {
       if (inSweep(a.pos)) { kill(a); continue; }
       a.g.rotation.y = Math.atan2(to.x, to.z);
     }
-    a.glow.material.opacity = a.aim > 0 ? Math.min(1, a.aim) : 0;
-    a.glow.scale.setScalar(0.2 + 0.5 * Math.min(1, a.aim));
+    const ak = Math.min(1, a.aim / AIM_T);
+    a.glow.material.opacity = a.aim > 0 ? Math.min(1, ak * 1.4) : 0;
+    a.glow.scale.setScalar(0.25 + 0.6 * ak);
     a.bow.rotation.x = a.aim > 0 ? -0.15 : 0.5;
     a.pos.y = heightAt(a.pos.x, a.pos.z) + 0.05 + Math.sin(t * 2 + a.seed) * 0.06;
     a.g.position.copy(a.pos);
@@ -114,7 +118,7 @@ export function updateArchers(dt, t, striking) {
       const deflect = () => { b.back = true; b.life = 2; b.vel.copy(b.owner.pos).add(new V3(0, 1.2, 0)).sub(b.pos).normalize().multiplyScalar(30); sparks.emit(b.pos, 24, 5, 1, 0.4); FX.hitStop = 0.05; };
       if (striking && bladeHits(b.pos, b.pos.clone().addScaledVector(dir, -0.5), 0.45)) { deflect(); continue; }
       if (b.pos.distanceTo(chest) < 0.55) {
-        const r = damage(10, b.pos.clone());
+        const r = damage(BOLT_DMG, b.pos.clone());
         if (r === 'aparou') { deflect(); continue; }
         if (r !== 'esquiva') { b.life = 0; sparks.emit(b.pos, 12, 3, 1, 0.3); }
       }

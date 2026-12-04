@@ -1,9 +1,6 @@
 /* NightWalker: interface (menu, HUD, pergaminho, lápide, altar) */
 html, body { margin: 0; height: 100%; background: #000; overflow: hidden; font-family: Georgia, serif; }
 canvas { display: block; }
-#hud { position: fixed; left: 16px; bottom: 14px; color: #bbb; font-size: 13px; line-height: 1.6; letter-spacing: .02em;
-       text-shadow: 0 1px 3px #000; pointer-events: none; transition: opacity 1.5s; }
-#hud b { color: #eee; font-weight: normal; }
 #score { position: fixed; left: 18px; top: 14px; color: #e6e6e6; font-size: 22px; letter-spacing: .05em; text-shadow: 0 1px 3px #000; pointer-events: none; display: flex; align-items: center; gap: 10px; }
 #score small { font-size: 13px; color: #999; letter-spacing: .1em; }
 #score .alma { width: 12px; height: 12px; border-radius: 50%; background: #fff; box-shadow: 0 0 10px 3px rgba(255,255,255,.7), 0 0 22px 6px rgba(200,200,220,.35); }
@@ -41,8 +38,8 @@ canvas { display: block; }
 #menu #btnUp.nega { animation: nega .35s; }
 @keyframes nega { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
 #menu .rodape { position: fixed; right: 3vw; bottom: 3vh; font-size: 13px; letter-spacing: .2em; color: #666; }
-body.em-menu #score, body.em-menu #hud { opacity: 0 !important; }
-#score, #hud { transition: opacity .8s; }
+body.em-menu #score { opacity: 0 !important; }
+#score { transition: opacity .8s; }
 [hidden] { display: none !important; }
 /* bússola: linha no topo que brilha em vermelho na direção do chefe (ou da lápide) */
 #bussola { position: fixed; left: 50%; top: 12px; transform: translateX(-50%); width: min(520px, 46vw); height: 1px; background: rgba(255,255,255,.22);

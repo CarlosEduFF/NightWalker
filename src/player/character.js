@@ -19,5 +19,4 @@ new GLTFLoader().load(modelUrl, (g) => {
   LEFT_REST = B.Katana.matrixWorld.clone().invert().multiply(B.Hand_L.matrixWorld);
   document.getElementById('load').style.opacity = 0;
   setTimeout(() => document.getElementById('load').remove(), 1300);
-  setTimeout(() => document.getElementById('hud').style.opacity = 0.75, 600);
 }, undefined, (e) => { document.getElementById('load').textContent = 'Erro ao carregar o personagem: ' + e.message; });

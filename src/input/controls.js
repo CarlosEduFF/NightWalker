@@ -42,7 +42,6 @@ addEventListener('keydown', (e) => {
   if (e.code === 'KeyR' && !e.repeat) heavyAttack();                // ataque pesado
   if (e.code === 'KeyQ' && !e.repeat && !GAME.dead) useShield();   // segunda mão: Escudo de Bênção
   if (e.code === 'KeyX' && !e.repeat) dash();
-  if (e.code === 'KeyH') { const h = document.getElementById('hud'); h.style.opacity = h.style.opacity === '0' ? 0.75 : 0; }
 });
 addEventListener('keyup', (e) => { keys[e.code] = false; });
 

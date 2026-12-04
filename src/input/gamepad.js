@@ -5,12 +5,14 @@ import { FX, GAME, INTERACT, SKILL, keys, player } from '../game/state.js';
 import { prog } from '../game/souls.js';
 import { aviso } from '../ui/overlays.js';
 import { cam } from '../render/camera-rig.js';
+import { cycleTab } from '../ui/altar.js';
 
 // ---------------------------------------------------------------- controle (DualShock 4 / qualquer controle "standard")
 // Os botões viram as mesmas teclas do teclado (a lógica fica toda em input/controls.js); os analógicos
 // movem o andarilho e a câmera. Nos menus, o direcional (ou o analógico) escolhe e ✕ confirma.
 //   ✕ pular · □ ataque rápido (segurar com a katana guardada: saque carregado) · △ ataque pesado · ○ interagir
-//   L1 escudo · R1 sacar/guardar · L2 rezar · R2 correr · L3 avanço · R3 câmera atrás · Options pausa · Share diário
+//   L1 escudo · R1 sacar/guardar · L2 rezar · R2 correr · L3 avanço · R3 câmera atrás · Options bolsa · Share pausa
+//   na bolsa e no altar, L1 / R1 trocam de aba
 //   direcional ↑ altar · ↓ diário
 export const PAD = { on: false, mx: 0, mz: 0 };
 const B = { X: 0, O: 1, SQ: 2, TRI: 3, L1: 4, R1: 5, L2: 6, R2: 7, SHARE: 8, OPT: 9, L3: 10, R3: 11, UP: 12, DOWN: 13, LEFT: 14, RIGHT: 15 };
@@ -64,7 +66,8 @@ export function updateGamepad(dt) {
     }
     if (down(B.O)) tap('Escape');
     if (down(B.OPT)) tap('Escape');
-    if (down(B.SHARE) && GAME.ui === 'diario') tap('KeyJ');
+    if (down(B.SHARE) && GAME.mode === 'pause' && !GAME.ui) tap('Escape');   // Share de novo: volta ao jogo
+    if (GAME.ui === 'altar' || GAME.ui === 'bolsa') { if (down(B.L1)) cycleTab(-1); if (down(B.R1)) cycleTab(1); }
     if (GAME.mode === 'menu' && !GAME.ui && down(B.OPT)) tap('Enter');
   } else {
     // ---- jogando
@@ -84,7 +87,7 @@ export function updateGamepad(dt) {
       if (down(B.L1)) tap('KeyQ');
       if (down(B.R1)) tap('KeyF');
       if (down(B.UP)) tap('KeyV');
-      if (down(B.DOWN) || down(B.SHARE)) tap('KeyJ');
+      if (down(B.DOWN)) tap('KeyJ');
       // □: golpe; com a katana guardada e o saque carregado aprendido, segurar carrega e soltar corta
       if (down(B.SQ)) {
         if (DRAW.state === 'sheathed' && SKILL.unlocked.iai) { sqHeld = true; SKILL.mouseHeld = true; SKILL.mouseMoved = 0; }
@@ -92,7 +95,8 @@ export function updateGamepad(dt) {
       }
       if (up(B.SQ) && sqHeld) { sqHeld = false; SKILL.mouseHeld = false; if (!releaseIai()) attack(); }
     }
-    if (down(B.OPT)) tap('Escape');
+    if (down(B.OPT) && !GAME.dead) tap('Enter');   // Options: bolsa
+    if (down(B.SHARE)) tap('Escape');              // Share: pausa
   }
   // ao entrar numa janela, solta tudo o que estava segurado
   if (box) for (const code of ['Space', 'ShiftLeft', 'KeyC']) keys[code] = false;

@@ -10,7 +10,7 @@ import { openJournal } from '../ui/journal.js';
 import { restart } from '../game/flow.js';
 import { cam } from '../render/camera-rig.js';
 import { showMenu, startPlay } from '../ui/menu.js';
-import { renderAltar } from '../ui/altar.js';
+import { openBag, renderAltar } from '../ui/altar.js';
 
 // ---------------------------------------------------------------- controles
 const playing = () => GAME.mode === 'play' && !GAME.ui && !GAME.dead;
@@ -25,7 +25,7 @@ addEventListener('keydown', (e) => {
   if (GAME.ui) {
     if (GAME.ui === 'fala') { if (['KeyE', 'Enter', 'Space', 'Escape'].includes(e.code) && !e.repeat) nextLine(); }
     else if (GAME.ui === 'capitulo') { /* só os botões */ }
-    else if (e.code === 'Escape' || (GAME.ui === 'leitor' && ['KeyE', 'Enter', 'Space'].includes(e.code)) || (GAME.ui === 'altar' && e.code === 'KeyV') || (GAME.ui === 'diario' && e.code === 'KeyJ')) closeUI();
+    else if (e.code === 'Escape' || (GAME.ui === 'leitor' && ['KeyE', 'Enter', 'Space'].includes(e.code)) || (GAME.ui === 'altar' && e.code === 'KeyV') || (GAME.ui === 'bolsa' && ['Enter', 'NumpadEnter'].includes(e.code) && !e.repeat) || (GAME.ui === 'diario' && e.code === 'KeyJ')) closeUI();
     if (e.code === 'Space') e.preventDefault();
     return;
   }
@@ -35,6 +35,7 @@ addEventListener('keydown', (e) => {
   if (e.code === 'KeyV') { if (playing()) openAltar(); return; }
   if (e.code === 'KeyJ') { if (playing()) openJournal(); return; }
   if (GAME.mode !== 'play') { if (GAME.mode === 'menu' && e.code === 'Enter') startPlay(); return; }
+  if ((e.code === 'Enter' || e.code === 'NumpadEnter') && !e.repeat && playing()) { openBag(); return; }   // bolsa
   if (GAME.dead && (e.code === 'Enter' || e.code === 'Space') && GAME.deadT > 1.2) restart();
   if (e.code === 'KeyF' && !e.repeat && !ATK.active && !GAME.dead) toggleDraw();
   if (e.code === 'KeyE' && !e.repeat) { if (INTERACT.current) INTERACT.current.action(); else attack(); }

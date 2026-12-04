@@ -33,10 +33,11 @@ Abre em `http://localhost:5173`. O navegador recarrega sozinho a cada alteraçã
 ## Controles
 
 `W A S D` andar · `Shift` correr · `Espaço` pular · arrastar o mouse gira a câmera · `scroll` zoom
-`F` sacar/guardar a katana · clique golpeia · `E` interagir · `J` diário · `Esc` pausa
+`F` sacar/guardar a katana · clique: ataque rápido · `R` ataque pesado · `E` interagir · `J` diário · `Esc` pausa
 `C` (segurar) rezar: ajoelha, cura e acende lanternas · `V` Altar das Almas (só num santuário)
 Botão direito (ou `Q`): Escudo de Bênção do terço (recarrega sozinho)
 Técnicas do altar: aparar (golpear no instante do ataque) · `X` avanço · segurar o clique com a katana guardada: saque carregado
+Controle (DualShock 4): `✕` pular · `□` ataque rápido · `△` ataque pesado · `○` interagir · `L1` escudo · `R1` sacar · `L2` rezar · `R2` correr · `L3` avanço · `R3` câmera atrás
 
 ## Estrutura
 

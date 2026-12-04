@@ -256,3 +256,7 @@ button.foco { color: #fff !important; text-shadow: 0 0 10px rgba(255,255,255,.6)
   #menu #p-saves { width: auto; }
 }
 .lp-pad { display: block; color: #666; font-size: 14px; font-style: italic; }
+/* dicas na tela: teclado ou controle, conforme o último usado */
+.k-pad { display: none; }
+body.pad .k-tec { display: none; }
+body.pad .k-pad { display: inline; }

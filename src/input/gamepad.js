@@ -1,7 +1,7 @@
 import { VERSE } from '../config.js';
-import { DRAW, attack } from '../player/combat.js';
+import { DRAW, attack, heavyAttack } from '../player/combat.js';
 import { releaseIai } from '../player/skills.js';
-import { FX, GAME, SKILL, keys, player } from '../game/state.js';
+import { FX, GAME, INTERACT, SKILL, keys, player } from '../game/state.js';
 import { prog } from '../game/souls.js';
 import { aviso } from '../ui/overlays.js';
 import { cam } from '../render/camera-rig.js';
@@ -9,8 +9,8 @@ import { cam } from '../render/camera-rig.js';
 // ---------------------------------------------------------------- controle (DualShock 4 / qualquer controle "standard")
 // Os botões viram as mesmas teclas do teclado (a lógica fica toda em input/controls.js); os analógicos
 // movem o andarilho e a câmera. Nos menus, o direcional (ou o analógico) escolhe e ✕ confirma.
-//   ✕ pular · □ golpear (segurar com a katana guardada: saque carregado) · △ interagir · ○ avanço
-//   L1 escudo · R1 sacar/guardar · L2 rezar · R2 correr · R3 câmera atrás · Options pausa · Share diário
+//   ✕ pular · □ ataque rápido (segurar com a katana guardada: saque carregado) · △ ataque pesado · ○ interagir
+//   L1 escudo · R1 sacar/guardar · L2 rezar · R2 correr · L3 avanço · R3 câmera atrás · Options pausa · Share diário
 //   direcional ↑ altar · ↓ diário
 export const PAD = { on: false, mx: 0, mz: 0 };
 const B = { X: 0, O: 1, SQ: 2, TRI: 3, L1: 4, R1: 5, L2: 6, R2: 7, SHARE: 8, OPT: 9, L3: 10, R3: 11, UP: 12, DOWN: 13, LEFT: 14, RIGHT: 15 };
@@ -62,7 +62,6 @@ export function updateGamepad(dt) {
       if (GAME.ui === 'lapide' && cur && cur.id === 'lpOk' && prog.frag.every(Boolean)) document.getElementById('lpInput').value = VERSE.join(' ');   // recita o verso conhecido
       if (cur && GAME.ui !== 'fala' && GAME.ui !== 'leitor') cur.click(); else tap('Enter');
     }
-    if (down(B.TRI) && (GAME.ui === 'fala' || GAME.ui === 'leitor')) tap('KeyE');
     if (down(B.O)) tap('Escape');
     if (down(B.OPT)) tap('Escape');
     if (down(B.SHARE) && GAME.ui === 'diario') tap('KeyJ');
@@ -79,8 +78,9 @@ export function updateGamepad(dt) {
     else {
       // botões que seguram (pular, correr, rezar) viram teclas seguradas
       for (const [b, code] of [[B.X, 'Space'], [B.R2, 'ShiftLeft'], [B.L2, 'KeyC']]) { if (down(b)) key(code, true); if (up(b)) key(code, false); }
-      if (down(B.TRI)) tap('KeyE');
-      if (down(B.O)) tap('KeyX');
+      if (down(B.O) && INTERACT.current) INTERACT.current.action();   // ○ só interage (sem nada perto, não golpeia)
+      if (down(B.TRI)) heavyAttack();
+      if (down(B.L3)) tap('KeyX');
       if (down(B.L1)) tap('KeyQ');
       if (down(B.R1)) tap('KeyF');
       if (down(B.UP)) tap('KeyV');
@@ -101,5 +101,6 @@ export function updateGamepad(dt) {
     gp.vibrationActuator.playEffect('dual-rumble', { duration: 90 + FX.shake * 300, strongMagnitude: Math.min(1, FX.shake * 2.2), weakMagnitude: Math.min(1, FX.shake * 3) }).catch(() => {});
   }
   lastShake = FX.shake;
+  if (gp.buttons.some((b, i) => pressed(i)) || Math.abs(lx) + Math.abs(ly) > 0) document.body.classList.add('pad');   // dicas na tela mostram o controle
   gp.buttons.forEach((b, i) => { prev[i] = pressed(i); });
 }

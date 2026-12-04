@@ -1,7 +1,7 @@
 import { camera, renderer } from '../core/renderer.js';
 import { bw, composer } from '../render/postfx.js';
 import { GAME, INTERACT, SKILL, WORLD, keys } from '../game/state.js';
-import { ATK, attack, toggleDraw } from '../player/combat.js';
+import { ATK, attack, heavyAttack, toggleDraw } from '../player/combat.js';
 import { useShield } from '../player/rosary.js';
 import { dash, releaseIai } from '../player/skills.js';
 import { aviso, closeUI, openUI } from '../ui/overlays.js';
@@ -20,6 +20,7 @@ export function openAltar() {
 }
 
 addEventListener('keydown', (e) => {
+  if (e.isTrusted) document.body.classList.remove('pad');   // dicas na tela voltam a mostrar o teclado
   if (e.target && e.target.tagName === 'INPUT') return;
   if (GAME.ui) {
     if (GAME.ui === 'fala') { if (['KeyE', 'Enter', 'Space', 'Escape'].includes(e.code) && !e.repeat) nextLine(); }
@@ -37,6 +38,7 @@ addEventListener('keydown', (e) => {
   if (GAME.dead && (e.code === 'Enter' || e.code === 'Space') && GAME.deadT > 1.2) restart();
   if (e.code === 'KeyF' && !e.repeat && !ATK.active && !GAME.dead) toggleDraw();
   if (e.code === 'KeyE' && !e.repeat) { if (INTERACT.current) INTERACT.current.action(); else attack(); }
+  if (e.code === 'KeyR' && !e.repeat) heavyAttack();                // ataque pesado
   if (e.code === 'KeyQ' && !e.repeat && !GAME.dead) useShield();   // segunda mão: Escudo de Bênção
   if (e.code === 'KeyX' && !e.repeat) dash();
   if (e.code === 'KeyH') { const h = document.getElementById('hud'); h.style.opacity = h.style.opacity === '0' ? 0.75 : 0; }

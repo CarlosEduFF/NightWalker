@@ -37,7 +37,7 @@ Abre em `http://localhost:5173`. O navegador recarrega sozinho a cada alteraçã
 `C` (segurar) rezar: ajoelha, cura e acende lanternas · `V` Altar das Almas (só num santuário)
 Botão direito (ou `Q`): Escudo de Bênção do terço (recarrega sozinho)
 Técnicas do altar: aparar (golpear no instante do ataque) · `X` avanço · segurar o clique com a katana guardada: saque carregado
-Controle (DualShock 4): `✕` pular (com o analógico para o lado: rolar, e a rolagem interrompe a oração) · `□` ataque rápido · `△` ataque pesado · `○` interagir · `L1` escudo · `R1` sacar · `L2` rezar · `R2` correr · `L3` trote (liga/desliga) · `←` avanço · `R3` câmera atrás · `L3`+`R3` juntos Domínio Perfeito · `Options` (Start) diário · `→` bolsa · `Share` pausa · na bolsa e no altar `L1`/`R1` trocam de aba
+Controle (DualShock 4): `✕` pular (com o analógico para o lado: rolar, e a rolagem interrompe a oração) · `□` ataque rápido · `△` ataque pesado · `○` interagir · `L1` escudo · `R1` sacar · `L2` rezar · `R2` correr · `L3` trote (liga/desliga) · `←` avanço · `L3`+`R3` juntos Domínio Perfeito · `R3` solta a kitsune (`K` no teclado) · combos de `□`/`△` seguidos abrem com o nível (`□□△`, `□□□`, `□△□`, `□□□△`) · `Options` (Start) diário · `→` bolsa · `Share` pausa · na bolsa e no altar `L1`/`R1` trocam de aba
 
 ## Estrutura
 

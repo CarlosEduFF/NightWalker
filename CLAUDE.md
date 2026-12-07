@@ -36,6 +36,8 @@ Jogo 3D em preto e branco (acentos vermelhos) no navegador. JavaScript puro (ES 
 | Terço/escudo, oração, cachecol | `player/rosary.js`, `player/prayer.js`, `player/scarf.js` |
 | Sombras e funções comuns de inimigos (nascimento, ondas, recompensa) | `enemies/shadows.js` |
 | Outros inimigos | `enemies/crawlers.js`, `archers.js`, `mirror.js`, `thief.js`, `boss.js` (Ikari) |
+| Kitsune (raposa aliada, anel de carga no HUD) | `enemies/kitsune.js` |
+| Combos (`COMBOS`, liberados pelo nível) | `player/combat.js` (dados), `player/moves.js` (sequência) |
 | Templo, chão em camadas (`groundAt`) | `places/temple.js` |
 | Demais lugares | `places/` (`bamboo`, `cave-shape` (rocha e formato da caverna), `dev-trail` (rastro do `?dev`), `graveyard`, `lanterns`, `monk`, `river`, `scrolls`, `shrines`, `sky-stair`, `tomb`, `well`) |
 | Terreno, céu, floresta, grama, flores, colisores | `world/` |

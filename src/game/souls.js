@@ -60,7 +60,7 @@ export function saveProg() {
   try { localStorage.setItem(SAVE_KEY, JSON.stringify(prog)); } catch { }
 }
 export function updateSoulsUI() {
-  document.getElementById('score').innerHTML = `<span class="alma"></span>${prog.souls}<small>almas · <b>V</b> altar</small>`;
+  document.getElementById('score').innerHTML = `<span class="alma"></span>${prog.souls}<small>almas</small>`;
 }
 export function upgradeLife() {
   const c = costFor(prog.level);

@@ -15,12 +15,12 @@ import { apagarSlot } from '../ui/menu.js';
 // movem o andarilho e a câmera. Nos menus, o direcional (ou o analógico) escolhe e ✕ confirma.
 //   ✕ pular · □ ataque rápido (segurar com a katana guardada: saque carregado) · △ ataque pesado (segurar: fincar) · ○ interagir
 //   L1 terço (tocar: escudo · segurar + □/△: golpes do terço) · R1 sacar/guardar · L2 rezar · R2 correr · L3 trote (liga/desliga) · ← avanço
-//   R3 câmera atrás · L3 + R3 juntos: Domínio Perfeito · Options (Start) diário · Share pausa · na bolsa e no altar, L1 / R1 trocam de aba
+//   R3 kitsune · L3 + R3 juntos: Domínio Perfeito · Options (Start) diário · Share pausa · na bolsa e no altar, L1 / R1 trocam de aba
 //   direcional ↑ altar · ↓ agachar · → bolsa · ← avanço
 export const PAD = { on: false, mx: 0, mz: 0 };
 const B = { X: 0, O: 1, SQ: 2, TRI: 3, L1: 4, R1: 5, L2: 6, R2: 7, SHARE: 8, OPT: 9, L3: 10, R3: 11, UP: 12, DOWN: 13, LEFT: 14, RIGHT: 15 };
 const prev = [];
-let focus = 0, focusBox = null, navCool = 0, sqHeld = false, lastShake = 0, l3Combo = false;
+let focus = 0, focusBox = null, navCool = 0, sqHeld = false, lastShake = 0, l3Combo = false, r3Combo = false;
 const dead = (v, d = 0.18) => (Math.abs(v) < d ? 0 : (v - Math.sign(v) * d) / (1 - d));
 const key = (code, down) => dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup', { code, key: code }));
 const tap = (code) => { key(code, true); key(code, false); };
@@ -113,8 +113,8 @@ export function updateGamepad(dt) {
     cam.dYaw -= rx * dt * 2.8;
     cam.dPitch = Math.min(1.2, Math.max(-0.15, cam.dPitch + ry * dt * 1.6));
     const dominio = pressed(B.L3) && pressed(B.R3);   // L3 + R3 juntos: Domínio Perfeito
-    if (dominio && (down(B.L3) || down(B.R3))) { tap('KeyG'); l3Combo = true; }
-    else if (down(B.R3) && !pressed(B.L3)) cam.dYaw = player.yaw + Math.PI;
+    if (dominio && (down(B.L3) || down(B.R3))) { tap('KeyG'); l3Combo = r3Combo = true; }
+    if (up(B.R3)) { if (!r3Combo) tap('KeyK'); r3Combo = false; }   // R3 sozinho (ao soltar): solta a kitsune
     if (GAME.dead) { if (down(B.X)) tap('Enter'); }
     else {
       // botões que seguram (pular, correr, rezar) viram teclas seguradas

@@ -89,6 +89,7 @@ import { updateCrawlers } from './enemies/crawlers.js';
 import { updateArchers } from './enemies/archers.js';
 import { MIRROR, updateMirror } from './enemies/mirror.js';
 import { THIEF, updateThief } from './enemies/thief.js';
+import { updateKitsune } from './enemies/kitsune.js';
 import { BOSS, summonBoss, updateBoss } from './enemies/boss.js';
 import { tomb } from './places/tomb.js';
 import { inDeepWater, updateRiver, waterDepth } from './places/river.js';
@@ -301,6 +302,7 @@ renderer.setAnimationLoop(() => {
     updateArchers(dt, t, striking);
     updateMirror(dt, t, striking);
     updateThief(dt, t, striking);
+    updateKitsune(dt, t);
     updateSouls(dt, t);
     flowers.bloom(smooth(0, FLOWERS_FULL_RED, prog.kills), dt);   // flores avermelham com as sombras mortas
     updateScarf(t, player.vel);

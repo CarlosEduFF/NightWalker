@@ -56,8 +56,10 @@
                   analógico dir.</td></tr>
               <tr><td>Zoom</td><td><kbd>scroll</kbd></td><td
                   class="nada">—</td></tr>
-              <tr><td>Câmera atrás</td><td class="nada">—</td><td><span
+              <tr><td>Kitsune <small>anel cheio: caça as sombras</small></td><td><kbd>K</kbd></td><td><span
                     class="ps gat">R3</span></td></tr>
+              <tr><td>Combos <small>abrem com o nível</small></td><td><kbd>E</kbd><kbd>E</kbd><kbd>R</kbd> …</td><td><span
+                    class="ps sq">□</span><span class="ps sq">□</span><span class="ps tri">△</span> …</td></tr>
             </tbody>
             <tbody>
               <tr class="grupo"><td colspan="3">Combate</td></tr>
@@ -213,8 +215,14 @@
     <div id="segunda" hidden><div class="anel"><i></i></div><div
         class="txt"><span class="nome">terço</span><span
           class="estado"></span></div></div>
-    <div id="dominio"><i></i></div>
-    <div id="score"></div>
+    <div id="hud">
+      <div class="kit" id="kitsune"><svg class="kit-ic" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M7 6l10 13h14l10-13-2 19c-1 9-7 15-15 18-8-3-14-9-15-18z" /><path d="M11 12l4 6M37 12l-4 6" opacity=".55" />
+          <path class="ac" d="M15 27l6 2M33 27l-6 2" stroke-width="2.6" /><path d="M21 35l3 2 3-2" /><circle class="ch ac" cx="24" cy="22" r="1.6" /></svg>
+        <span class="kit-tecla"><span class="k-tec">K</span><span class="k-pad">R3</span></span></div>
+      <div class="hud-info"><div id="score"></div><div id="mortes"></div><div id="dominio"><i></i></div></div>
+    </div>
+    <div id="combo"></div>
     <div id="morte"><div>VOCÊ CAIU<small>Enter ou clique para
           recomeçar</small></div></div>
     <script type="module" src="/src/main.js"></script>

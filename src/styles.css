@@ -488,3 +488,22 @@ body.cinema #dominio, body.cinema #score, body.cinema #bussola, body.cinema #pro
 #menu .versao { display: inline-block; margin-top: 10px; font-size: 14px; letter-spacing: .12em; color: #777; }
 #menu .versao b { color: #bbb; font-weight: 400; }
 #menu #p-opcoes small { color: #666; font-size: 13px; }
+
+/* ---- HUD unificado (canto superior esquerdo): kitsune com anel de carga, almas, sombras cortadas e domínio */
+#hud { position: fixed; left: 16px; top: 14px; display: flex; align-items: center; gap: 14px; pointer-events: none; z-index: 5; transition: opacity .6s; }
+#hud .kit { position: relative; flex: none; width: 66px; height: 66px; border-radius: 50%; display: grid; place-items: center;
+  background: conic-gradient(#e3202a calc(var(--k, 0) * 1turn), rgba(255,255,255,.12) 0); transition: box-shadow .3s; }
+#hud .kit::before { content: ''; position: absolute; inset: 4px; border-radius: 50%; background: radial-gradient(circle at 50% 38%, #1d1a1a, #050505 75%); }
+#hud .kit-ic { position: relative; width: 40px; height: 40px; color: #ebe6dc; }
+#hud .kit-ic .ac { stroke: #e3202a; } #hud .kit-ic .ch { fill: #e3202a; stroke: none; }
+#hud .kit.pronta { box-shadow: 0 0 14px 2px rgba(227,32,42,.65); }
+#hud .kit.pronta .kit-ic { animation: kit-pulso 1.2s ease-in-out infinite; }
+#hud .kit.caca { box-shadow: 0 0 22px 5px rgba(227,32,42,.8); }
+@keyframes kit-pulso { 50% { transform: scale(1.08); filter: drop-shadow(0 0 6px rgba(255,80,60,.8)); } }
+#hud .kit-tecla { position: absolute; right: -4px; bottom: -4px; min-width: 18px; padding: 0 4px; font: 11px Georgia, serif; text-align: center; color: #ddd;
+  background: #0b0b0c; border: 1px solid #555; border-radius: 4px; }
+#hud .hud-info { display: flex; flex-direction: column; gap: 3px; }
+#hud #score { position: static; font-size: 24px; }
+#mortes { font: italic 14px 'Cormorant Garamond', Georgia, serif; letter-spacing: .08em; color: #9a9a9a; text-shadow: 0 1px 3px #000; }
+#hud #dominio { position: static; width: 150px; height: 4px; margin-top: 3px; }
+body.em-menu #hud, body.dominio #hud, body.cinema #hud { opacity: 0 !important; }

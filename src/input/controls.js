@@ -6,6 +6,7 @@ import { beadPress, beadRelease, heavyPress, heavyRelease, lightPress, setCrouch
 import { dash, releaseIai } from '../player/skills.js';
 import { DOM, toggleDominio } from '../player/dominio.js';
 import { flipOcean } from '../places/ocean.js';
+import { soltarKitsune } from '../enemies/kitsune.js';
 import { aviso, closeUI, openUI } from '../ui/overlays.js';
 import { nextLine } from '../ui/dialog.js';
 import { openJournal } from '../ui/journal.js';
@@ -46,6 +47,7 @@ addEventListener('keydown', (e) => {
   if (e.code === 'KeyF' && !e.repeat && !ATK.active && !GAME.dead && !DOM.active) toggleDraw();
   if (e.code === 'KeyG' && !e.repeat && playing()) toggleDominio();   // Domínio Perfeito
   if (e.code === 'KeyB' && !e.repeat && playing()) flipOcean();       // Capítulo II: virar o mar
+  if (e.code === 'KeyK' && !e.repeat && playing()) soltarKitsune();   // a kitsune caça (anel cheio)
   if (e.code === 'KeyE' && !e.repeat) { if (INTERACT.current) INTERACT.current.action(); else lightPress(); }
   if (e.code === 'KeyR' && !e.repeat) heavyPress();                // ataque pesado (segurar: fincar)
   if (e.code === 'KeyQ' && !e.repeat) beadPress();                 // terço: segurar + golpe; soltar = escudo

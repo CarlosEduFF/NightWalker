@@ -25,6 +25,8 @@ export const SHRINES = [
   { name: 'Santuário do Cemitério', x: 89, z: 27 },
   { name: 'Santuário da Margem', x: -47, z: 3 },
 ];
+// Capítulo II: o mar invertido (逆さの海), muito acima do mundo. H: distância entre a superfície e o fundo
+export const OCEAN = { x: 0, z: 0, y: 900, H: 34, R: 80 };
 export const THIEF_HOME = { x: 36, z: -34 };           // a sombra que foge com o último fragmento
 export const FLOWERS_FULL_RED = 60;                     // sombras mortas para os lírios ficarem totalmente vermelhos
 export const VERSE = ['A cólera', 'me dominou', 'até o fim....'];   // o verso da lápide, rasgado em três

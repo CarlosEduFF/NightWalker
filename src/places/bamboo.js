@@ -43,10 +43,11 @@ for (const [x0, z0, x1, z1] of walls) {
   }
   for (let s = 0; s <= L; s += 0.55) colliders.push({ x: x0 + (x1 - x0) * (s / L), z: z0 + (z1 - z0) * (s / L), r: 0.38 });
 }
-// bosque solto em volta (deixa livre o corredor da entrada)
+// bosque solto em volta (deixa livre o corredor da entrada e o interior do labirinto)
 for (let k = 0; k < 320; k++) {
   const a = rand() * Math.PI * 2, r = (C * S) / 2 + 1.5 + rand() * 8, x = MAZE.x + Math.cos(a) * r * 1.05, z = MAZE.z + Math.sin(a) * r * 1.05;
   if (x > MAZE.x && Math.abs(z - MAZE.z) < 3.5) continue;
+  if (Math.max(Math.abs(x - MAZE.x), Math.abs(z - MAZE.z)) < (C * S) / 2 + 1) continue;   // o labirinto é quadrado
   stalks.push({ x, z }); colliders.push({ x, z, r: 0.18 });
 }
 {
@@ -80,6 +81,28 @@ for (let k = 0; k < 320; k++) {
   });
   sMesh.castShadow = lMesh.castShadow = true; sMesh.receiveShadow = lMesh.receiveShadow = true;
   scene.add(sMesh, lMesh);
+}
+
+// caminho [x, z] de um ponto até a lanterna, pela entrada e pelos corredores (usado pelo rastro dev)
+export function mazePath(x, z) {
+  const half = (C * S) / 2, mid = (C - 1) / 2, path = [[x, z]];
+  const inside = Math.max(Math.abs(x - MAZE.x), Math.abs(z - MAZE.z)) < half;
+  if (!inside) {   // contorna por fora até a entrada, a leste
+    const east = MAZE.x + half + 3, side = MAZE.z + (z < MAZE.z ? -1 : 1) * (half + 3);
+    if (x < MAZE.x - half && Math.abs(z - MAZE.z) < half + 3) path.push([MAZE.x - half - 3, side]);
+    if (x < MAZE.x + half) path.push([east, side]);
+    path.push([east, MAZE.z]);
+  }
+  const start = inside ? [Math.floor((x - OX) / S), Math.floor((z - OZ) / S)] : [C - 1, mid];
+  // busca em largura a partir do centro: cada célula guarda o próximo passo até ele
+  const next = new Map([[`${mid},${mid}`, null]]), queue = [[mid, mid]];
+  for (const [i, j] of queue) for (const [a, b] of [[i + 1, j], [i - 1, j], [i, j + 1], [i, j - 1]]) {
+    if (a < 0 || b < 0 || a >= C || b >= C || next.has(`${a},${b}`)) continue;
+    if (a !== i ? vW[j][Math.max(a, i)] : hW[Math.max(b, j)][i]) continue;
+    next.set(`${a},${b}`, [i, j]); queue.push([a, b]);
+  }
+  for (let c = start; c; c = next.get(`${c[0]},${c[1]}`)) path.push([OX + (c[0] + 0.5) * S, OZ + (c[1] + 0.5) * S]);
+  return path;
 }
 
 export function updateBamboo() {

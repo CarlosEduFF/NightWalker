@@ -26,10 +26,13 @@ export function updateScarf(t, speed) {
 // cachecol: vermelho com vida cheia, perde a cor conforme o dano
 export const SCARF_GRAY = new THREE.Color('#4c4c4f');
 export let SCARF = null;
+let shown = 1, last = performance.now();   // cor exibida: desliza até a vida atual em vez de pular a cada golpe
 export function updateScarfColor() {
   if (!SCARF && B.Bufanda) { SCARF = B.Bufanda.material.clone(); SCARF.userData.red = SCARF.color.clone(); SCARF.userData.em = SCARF.emissive.clone(); B.Bufanda.material = SCARF; }
   if (!SCARF) return;
-  const f = Math.pow(GAME.hp / GAME.maxHp, 0.7);   // vida cheia = vermelho; sem vida = cinza
-  SCARF.color.copy(SCARF_GRAY).lerp(SCARF.userData.red, f);
-  SCARF.emissive.copy(SCARF.userData.em).multiplyScalar(f);
+  const now = performance.now(), dt = Math.min(0.1, (now - last) / 1000); last = now;
+  const alvo = Math.max(0, Math.min(1, GAME.hp / GAME.maxHp));   // linear: cada ferida tira a mesma parte do vermelho
+  shown += (alvo - shown) * (1 - Math.exp(-dt * 3));
+  SCARF.color.copy(SCARF_GRAY).lerp(SCARF.userData.red, shown);
+  SCARF.emissive.copy(SCARF.userData.em).multiplyScalar(shown * shown);   // o brilho some mais depressa que a cor
 }

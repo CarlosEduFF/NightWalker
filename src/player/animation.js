@@ -36,7 +36,7 @@ export const setRot = (n, x = 0, y = 0, z = 0) => { const b = B[n]; if (b) b.rot
 export function poseBody(dt, t, speed, ov) {
   const run = smooth(2.6, 4.4, speed), move = smooth(0.05, 1.0, speed);
   const kam = ov.kamae * (1 - run);                      // guarda média só quando não está correndo
-  const air = ov.air || 0, dead = ov.dead || 0, pray = ov.pray || 0;
+  const air = ov.air || 0, dead = ov.dead || 0, pray = ov.pray || 0, sq = ov.squat || 0;
   // ciclos/s: passada casada com a velocidade; em alta velocidade a cadência tem teto e a passada alonga
   const freq = speed > 0.05 ? Math.min(speed / lerp(1.45, 3.0, run), 1.9 + 0.012 * speed) : 0;
   player.phase = (player.phase + dt * freq * (1 - air)) % 1;
@@ -52,6 +52,9 @@ export function poseBody(dt, t, speed, ov) {
     th = lerp(th, S === 'L' ? 1.45 : 0.25, dead); kn = lerp(kn, S === 'L' ? 1.9 : 2.3, dead); fp = lerp(fp, S === 'L' ? 0.1 : 1.4, dead);
     // oração: ajoelha numa perna, tronco ereto
     th = lerp(th, S === 'L' ? 1.4 : 0.2, pray); kn = lerp(kn, S === 'L' ? 1.85 : 2.3, pray); fp = lerp(fp, S === 'L' ? 0.15 : 1.4, pray);
+    // agachado: as duas pernas dobradas, pés no chão (andando agachado, um pouco da passada continua)
+    const sqk = sq * (1 - 0.3 * move);
+    th = lerp(th, S === 'L' ? 1.3 : 1.1, sqk); kn = lerp(kn, S === 'L' ? 2.05 : 1.95, sqk); fp = lerp(fp, 0, sqk);
     setRot('UpperLeg_' + S, -th - 0.06 * kam);
     setRot('Shin_' + S, kn);
     setRot('Foot_' + S, fp + th - kn + 0.06 * kam - hipPitch);
@@ -63,11 +66,11 @@ export function poseBody(dt, t, speed, ov) {
   const hipYaw = -lerp(0.08, 0.13, run) * c2 * gw, hipRoll = lerp(0.045, 0.03, run) * s2 * gw, sway = lerp(0.022, 0.01, run) * s2 * gw;
   const breathe = Math.sin(t * 1.7) * (1 - move);
   B.Hips.position.set(REST.Hips.p.x + sway,
-    REST.Hips.p.y + bob + ov.crouch - 0.05 * kam + breathe * 0.003 - 0.86 * (1 - Math.cos(hipPitch)) - 0.14 * (ov.land || 0) - 0.5 * dead - 0.48 * pray,
+    REST.Hips.p.y + bob + ov.crouch - 0.05 * kam + breathe * 0.003 - 0.86 * (1 - Math.cos(hipPitch)) - 0.14 * (ov.land || 0) - 0.5 * dead - 0.48 * pray - 0.42 * sq,
     REST.Hips.p.z);
   setRot('Hips', 0.02 * move * (1 - run) + hipPitch + 0.15 * dead, hipYaw, hipRoll);
   // tronco: contra-rotação dos ombros, inclinação para frente ao correr
-  const lean = lerp(0.03, 0.2, run) * move + 0.21 * sprint * move + ov.lean + 0.05 * kam + 0.12 * air + 0.45 * dead;
+  const lean = lerp(0.03, 0.2, run) * move + 0.21 * sprint * move + ov.lean + 0.05 * kam + 0.12 * air + 0.45 * dead + 0.3 * sq;
   setRot('Spine', lean * 0.6 + breathe * 0.012, -hipYaw * 0.6 + ov.turn * 0.45, -hipRoll * 0.5);
   setRot('Chest', lean * 0.4 - breathe * 0.006, -hipYaw * 0.55 + ov.turn * 0.55, -hipRoll * 0.4);
   setRot('Neck', -lean * 0.5 - hipPitch * 0.55 + 0.5 * dead + 0.3 * pray, hipYaw * 0.1 - ov.turn * 0.45);

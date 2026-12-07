@@ -11,7 +11,7 @@ import { smokeTex, sparks } from '../fx/particles.js';
 import { bell } from '../fx/audio.js';
 import { aviso, banner, closeUI, fade, openUI } from '../ui/overlays.js';
 import { interactables } from '../systems/interaction.js';
-import { M_dark, M_wood, box, glowSprite, groundLayers, hipRoof, part } from './temple.js';
+import { M_dark, M_wood, box, glowSprite, groundLayers, hipRoof, part, texStone } from './temple.js';
 
 // ---------------------------------------------------------------- o fim da fase: a escada branca e o grande portão
 // Quando a floresta fica em paz (game/phase.js), um sino toca, a névoa se abre num círculo e degraus brancos
@@ -30,15 +30,38 @@ export const STAIRS = S;
 
 // ---- degraus: sólidos (formados) e fantasmas (trechos revelados pelas lanternas acesas)
 const stepGeo = new THREE.BoxGeometry(HALF * 2, 0.16, RUN + 0.02);
-const stepMat = new THREE.MeshStandardMaterial({ color: '#f2f2ef', roughness: 0.45, emissive: '#ffffff', emissiveIntensity: 0.35 });
+const stepMat = new THREE.MeshStandardMaterial({ color: '#8c8a85', map: texStone, roughness: 0.9, emissive: '#ffffff', emissiveIntensity: 0.05 });
+// para ler a escada de longe: espelho escuro sob cada degrau, quina clara na frente, bordas laterais e pilaretes com brasa
+const riserMat = new THREE.MeshStandardMaterial({ color: '#232325', roughness: 1 });
+const noseMat = new THREE.MeshStandardMaterial({ color: '#e4e0d6', roughness: 0.6, emissive: '#ffffff', emissiveIntensity: 0.22 });
+const capMat = new THREE.MeshStandardMaterial({ color: '#3a0a0c', emissive: '#ff2a1f', emissiveIntensity: 0.9 });
+const POST_EVERY = 15, postSteps = Array.from({ length: Math.floor(N / POST_EVERY) }, (_, k) => k * POST_EVERY + 7).filter((i) => i < N);
 const ghostMat = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.08, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
 const solid = new THREE.InstancedMesh(stepGeo, stepMat, N), ghost = new THREE.InstancedMesh(stepGeo, ghostMat, N);
+const risers = new THREE.InstancedMesh(new THREE.BoxGeometry(HALF * 2 - 0.02, RISE, 0.05), riserMat, N);
+const noses = new THREE.InstancedMesh(new THREE.BoxGeometry(HALF * 2 + 0.04, 0.04, 0.08), noseMat, N);
+const edges = new THREE.InstancedMesh(new THREE.BoxGeometry(0.1, 0.24, RUN + 0.02), riserMat, N * 2);
+const posts = new THREE.InstancedMesh(new THREE.BoxGeometry(0.24, 1.0, 0.24), riserMat, postSteps.length * 2);
+const caps = new THREE.InstancedMesh(new THREE.BoxGeometry(0.3, 0.14, 0.3), capMat, postSteps.length * 2);
 const stepPos = (i) => BASE.clone().addScaledVector(dir, RUN * (i + 0.5)).setY(BASE.y + RISE * (i + 1) - 0.08);
 {
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion().setFromAxisAngle(new V3(0, 1, 0), Math.atan2(dir.x, dir.z));
-  for (let i = 0; i < N; i++) { m4.compose(stepPos(i), q, new V3(1, 1, 1)); solid.setMatrixAt(i, m4); ghost.setMatrixAt(i, m4); }
-  solid.receiveShadow = true; solid.frustumCulled = ghost.frustumCulled = false;
-  scene.add(solid, ghost);
+  const one = new V3(1, 1, 1), at = (u, v, y) => BASE.clone().addScaledVector(dir, u).addScaledVector(side, v).setY(y);
+  for (let i = 0; i < N; i++) {
+    m4.compose(stepPos(i), q, one); solid.setMatrixAt(i, m4); ghost.setMatrixAt(i, m4);
+    m4.compose(at(RUN * i + 0.03, 0, BASE.y + RISE * (i + 0.5) - 0.08), q, one); risers.setMatrixAt(i, m4);
+    m4.compose(at(RUN * i + 0.04, 0, BASE.y + RISE * (i + 1)), q, one); noses.setMatrixAt(i, m4);
+    for (const s of [0, 1]) { m4.compose(at(RUN * (i + 0.5), (s ? 1 : -1) * (HALF + 0.04), BASE.y + RISE * (i + 1) - 0.1), q, one); edges.setMatrixAt(i * 2 + s, m4); }
+  }
+  postSteps.forEach((i, k) => {
+    for (const s of [0, 1]) {
+      const v = (s ? 1 : -1) * (HALF + 0.2), y = BASE.y + RISE * (i + 1);
+      m4.compose(at(RUN * (i + 0.5), v, y + 0.5), q, one); posts.setMatrixAt(k * 2 + s, m4);
+      m4.compose(at(RUN * (i + 0.5), v, y + 1.07), q, one); caps.setMatrixAt(k * 2 + s, m4);
+    }
+  });
+  solid.receiveShadow = true;
+  for (const m of [solid, ghost, risers, noses, edges, posts, caps]) { m.frustumCulled = false; scene.add(m); }
 }
 // chão: degraus formados e a plataforma lá em cima
 groundLayers.push((x, z) => {
@@ -73,7 +96,7 @@ const cloudTex = canvasTex(512, 512, (g, w, h) => {
 });
 cloudTex.wrapS = cloudTex.wrapT = THREE.RepeatWrapping; cloudTex.repeat.set(6, 6);
 const clouds = [0, 3.5, 7].map((dy, k) => {
-  const m = new THREE.Mesh(new THREE.CircleGeometry(330, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: cloudTex, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide, color: k === 2 ? '#ffffff' : '#d9dadf' }));
+  const m = new THREE.Mesh(new THREE.CircleGeometry(330, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: cloudTex, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide, color: k === 2 ? '#a9aab0' : '#86878d' }));
   m.position.set(PLAT.x, CLOUD_Y + dy, PLAT.z); m.rotation.y = k * 1.7; m.renderOrder = -1; scene.add(m); return m;
 });
 
@@ -82,19 +105,38 @@ const top = new THREE.Group(); top.position.copy(PLAT); top.visible = S.formed >
 const gateU = { eyes: 0, jaw: 0, doors: 0, red: 0 };
 const leaves = [];
 {
-  const white = new THREE.MeshStandardMaterial({ color: '#b9b8b4', roughness: 0.7, emissive: '#ffffff', emissiveIntensity: 0.03 });
+  const white = new THREE.MeshStandardMaterial({ color: '#6f6d68', map: texStone, roughness: 0.95 });
   part(new THREE.CylinderGeometry(PLAT_R, PLAT_R - 1.5, 1.4, 64), white, 0, -0.7, 0, top);
+  part(new THREE.TorusGeometry(PLAT_R - 0.15, 0.16, 6, 72).rotateX(Math.PI / 2), M_dark, 0, 0.05, 0, top);         // meio-fio escuro
   for (let k = 0; k < 40; k++) {
     const a = rand() * 6.28, r = PLAT_R - 1 + rand() * 6;
-    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: smokeTex, color: '#c9cace', transparent: true, opacity: 0.3, depthWrite: false }));
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: smokeTex, color: '#7c7d82', transparent: true, opacity: 0.3, depthWrite: false }));
     s.scale.setScalar(5 + rand() * 6); s.position.set(Math.cos(a) * (r + 3), -3.5 + rand() * 1.5, Math.sin(a) * (r + 3)); top.add(s);
   }
   // o portão (de frente para a escada): base, pilares, dois andares, telhado duplo
   const G = new THREE.Group(); G.position.copy(dir).multiplyScalar(6); G.rotation.y = Math.atan2(-dir.x, -dir.z); top.add(G);
   const M_red = new THREE.MeshStandardMaterial({ color: '#7d1015', roughness: 0.55, emissive: '#2a0204' });
-  box(22, 0.3, 9, new THREE.MeshStandardMaterial({ color: '#9a9994', roughness: 1 }), 0, 0.15, 0, G);
+  const pedra = new THREE.MeshStandardMaterial({ color: '#4d4c49', map: texStone, roughness: 1 });
+  box(22, 0.3, 9, pedra, 0, 0.15, 0, G);
+  box(5.4, 0.04, 11, M_dark, 0, 0.02, 10, G);                                                        // caminho escuro até a escada
+  for (let k = 0; k < 2; k++) box(6.4 - k * 0.6, 0.15, 0.6, pedra, 0, 0.075 + k * 0.15, 4.8 - k * 0.3, G);   // degraus da base
   const XS = [-9.6, -5.8, -2.4, 2.4, 5.8, 9.6];
-  for (const x of XS) for (const z of [-3, 3]) part(new THREE.CylinderGeometry(0.42, 0.46, 7.4, 14), M_dark, x, 0.3 + 3.7, z, G);
+  for (const x of XS) for (const z of [-3, 3]) {
+    box(1.15, 0.55, 1.15, pedra, x, 0.3 + 0.27, z, G);                                               // base de pedra
+    part(new THREE.CylinderGeometry(0.42, 0.46, 7.0, 14), M_red, x, 0.85 + 3.5, z, G);               // pilar vermelho
+    box(0.95, 0.3, 0.95, M_dark, x, 7.45, z, G);                                                     // capitel
+  }
+  // balcão do andar de cima: grade vermelha em volta
+  for (const z of [-3.1, 3.1]) { box(16.8, 0.14, 0.14, M_red, 0, 9.55, z, G); box(16.8, 0.1, 0.1, M_red, 0, 9.15, z, G); for (let x = -8.2; x <= 8.2; x += 1.17) box(0.1, 0.55, 0.1, M_dark, x, 9.3, z, G); }
+  for (const x of [-8.4, 8.4]) box(0.14, 0.14, 6.2, M_red, x, 9.55, 0, G);
+  // duas lanternas de pedra diante do portão, com brasa vermelha
+  for (const s of [-1, 1]) {
+    const L = new THREE.Group(); L.position.set(s * 4.6, 0, 7); L.scale.setScalar(1.6); G.add(L);
+    box(0.9, 0.22, 0.9, pedra, 0, 0.11, 0, L); part(new THREE.CylinderGeometry(0.14, 0.16, 0.95, 10), pedra, 0, 0.7, 0, L);
+    box(0.75, 0.18, 0.75, pedra, 0, 1.25, 0, L); box(0.62, 0.55, 0.62, M_dark, 0, 1.6, 0, L);
+    const rf = part(new THREE.ConeGeometry(0.75, 0.45, 4), pedra, 0, 2.08, 0, L); rf.rotation.y = Math.PI / 4;
+    const gl = glowSprite(new THREE.Color(2.2, 0.2, 0.14), 1.1); gl.position.set(0, 1.6, 0); L.add(gl);
+  }
   for (const z of [-3, 3]) { box(20.4, 0.45, 0.4, M_red, 0, 6.2, z, G); box(20.4, 0.35, 0.35, M_red, 0, 3.0, z, G); }   // nuki vermelhos
   for (const x of XS) box(0.5, 0.5, 7, M_wood, x, 7.6, 0, G);                                                      // mísulas
   const r1 = hipRoof(12.6, 5.6, 8.1, 1.4, 0.9); G.add(r1);
@@ -144,7 +186,8 @@ const leaves = [];
   const gx = (x, z) => G.localToWorld(new V3(x, 0, z));
   top.updateMatrixWorld(true);
   S.cols = [];
-  for (const x of XS) for (const z of [-3, 3]) { const p = gx(x, z); S.cols.push({ x: p.x, z: p.z, r: 0.55 }); }
+  for (const x of XS) for (const z of [-3, 3]) { const p = gx(x, z); S.cols.push({ x: p.x, z: p.z, r: 0.6 }); }
+  for (const s of [-1, 1]) { const p = gx(s * 4.6, 7); S.cols.push({ x: p.x, z: p.z, r: 0.85 }); }   // lanternas
   for (let x = -9.6; x <= 9.6; x += 0.6) if (Math.abs(x) > 2.3) { const p = gx(x, 0); S.cols.push({ x: p.x, z: p.z, r: 0.35 }); }
   S.doorCols = []; for (let x = -2.2; x <= 2.2; x += 0.55) { const p = gx(x, 0); S.doorCols.push({ x: p.x, z: p.z, r: 0.35 }); }
 }
@@ -185,7 +228,8 @@ export function updateSky(dt, t) {
     FX.shake = Math.max(FX.shake, 0.02);
     if (S.formed >= N) { S.forming = false; prog.escada = true; saveProg(); aviso('A escada está pronta. Suba.', 3500); }
   }
-  solid.count = S.formed;
+  solid.count = risers.count = noses.count = S.formed; edges.count = S.formed * 2;
+  posts.count = caps.count = postSteps.filter((i) => i < S.formed).length * 2;
   // trechos fantasmas: um quarto da escada por lanterna acesa
   const lit = ph.lit, show = S.formed >= N ? 0 : Math.floor((N * lit) / LANTERNS.length);
   ghost.count = show; ghostMat.opacity = 0.05 + 0.03 * Math.sin(t * 1.5);

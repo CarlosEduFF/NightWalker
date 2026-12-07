@@ -3,7 +3,8 @@ import { LOW } from '../core/params.js';
 import { fbm, rand, smooth } from '../core/math.js';
 import { mergeGeoms } from '../core/geometry.js';
 import { scene } from '../core/renderer.js';
-import { heightAt } from './terrain.js';
+import { heightAt, riverDist } from './terrain.js';
+import { RIVER } from '../config.js';
 
 // ---------------------------------------------------------------- grama (segue o jogador, balança com o vento, abre passagem)
 export const grassUniforms = { uTime: { value: 0 }, uPlayer: { value: new THREE.Vector3() } };
@@ -65,7 +66,7 @@ export const grass = (() => {
         const x = center.x + ox, z = center.y + oz;
         // menos grama perto dos troncos e na trilha
         const dens = fbm(x * 0.07, z * 0.07);
-        const k = dens < 0.2 ? 0 : sc * smooth(0.2, 0.42, dens);
+        const k = dens < 0.2 || riverDist(x, z) < RIVER.half + 1 ? 0 : sc * smooth(0.2, 0.42, dens);
         q.setFromAxisAngle(up, ry); s.set(k, k * (0.8 + dens * 0.6), k);
         m4.compose(new THREE.Vector3(x, heightAt(x, z) - 0.02, z), q, s);
         mesh.setMatrixAt(i, m4);

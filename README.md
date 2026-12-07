@@ -9,7 +9,7 @@ Floresta na névoa, sombras de olhos vermelhos, um templo com pergaminhos, uma l
 A escada branca desce do céu quando a floresta fica em paz: **as quatro lanternas acesas**, **Ikari silenciado** e **o campo todo vermelho** (60 sombras). No topo, sobre as nuvens, um portão de dois andares com faces de oni leva ao Capítulo II.
 
 - **O verso rasgado**: o começo está na estante do templo, o meio na caverna sob o poço velho (além do rio), o fim com uma sombra ladra que foge.
-- **Lanternas**: reze diante delas; a oração chama uma onda de sombras (cemitério, ponte, bambuzal-labirinto, colina).
+- **Lanternas**: reze diante delas e ofereça 60 almas por lanterna; a oração chama uma onda de sombras (cemitério, ponte, bambuzal-labirinto, colina).
 - **Shiro, o monge fantasma**, no salão do templo, explica a fase e diz o que falta. **Santuários (祠)**: descansar, salvar, usar o altar e renascer.
 - **Inimigos**: sombras, rastejantes (só o corte diagonal ou pular em cima), arqueiras (rebata a flecha), a sombra-espelho (repete seus golpes com atraso) e a ladra.
 
@@ -33,10 +33,11 @@ Abre em `http://localhost:5173`. O navegador recarrega sozinho a cada alteraçã
 ## Controles
 
 `W A S D` andar · `Shift` correr · `Espaço` pular · arrastar o mouse gira a câmera · `scroll` zoom
-`F` sacar/guardar a katana · clique golpeia · `E` interagir · `J` diário · `R` vermelho/P&B · `Esc` pausa
+`F` sacar/guardar a katana · clique: ataque rápido · `R` ataque pesado · `E` interagir · `Enter` bolsa · `J` diário · `Esc` pausa
 `C` (segurar) rezar: ajoelha, cura e acende lanternas · `V` Altar das Almas (só num santuário)
 Botão direito (ou `Q`): Escudo de Bênção do terço (recarrega sozinho)
 Técnicas do altar: aparar (golpear no instante do ataque) · `X` avanço · segurar o clique com a katana guardada: saque carregado
+Controle (DualShock 4): `✕` pular (com o analógico para o lado: rolar, e a rolagem interrompe a oração) · `□` ataque rápido · `△` ataque pesado · `○` interagir · `L1` escudo · `R1` sacar · `L2` rezar · `R2` correr · `L3` trote (liga/desliga) · `←` avanço · `L3`+`R3` juntos Domínio Perfeito · `R3` solta a kitsune (`K` no teclado) · combos de `□`/`△` seguidos abrem com o nível (`□□△`, `□□□`, `□△□`, `□□□△`) · `Options` (Start) diário · `→` bolsa · `Share` pausa · na bolsa e no altar `L1`/`R1` trocam de aba
 
 ## Estrutura
 
@@ -77,12 +78,13 @@ src/
 `?low` qualidade baixa · `?jogar` pula o menu · `?ir=templo|salao|estante|lapide|ponte|bambu|poco|caverna|lanterna|escada|portao` leva o andarilho até lá ·
 `?tudo` cumpre todos os objetivos (para ver o fim) · `?rezar` reza sozinho ·
 `?terco` começa com o terço · `?terco=chao` o terço cai ao lado ·
-`?chefe` invoca o Ikari (`?chefe=luta` já fora do chão) · `?perto` sombras nascem perto · `?demo` anda sozinho ·
+`?chefe` invoca o Ikari (`?chefe=luta` já fora do chão) · `?perto` sombras nascem perto · `?demo` anda sozinho · `?intro` mostra a abertura (o andarilho acorda) · `?ir=oceano` Capítulo II (protótipo do mar invertido) ·
+`?dev` mostra o rastro até cada lanterna (vermelho: apagada · branco: acesa) ·
 `?T=0.5` congela o saque · `?A=0.12&k=1` congela um golpe · `?cam=yaw,pitch,dist` posiciona a câmera
 
 ## Progresso salvo
 
-Almas, total de sombras mortas (`kills`: as flores avermelham até 60), nível de vida, itens da bolsa (`items`), melhorias do terço (`terco.rec`, `terco.res`) e da oração (`reza`), técnicas (`skills`), fragmentos do verso (`frag`), lanternas acesas (`lanterns`), `ikari`, último santuário (`shrine`), conversas com o monge (`monge`), `escada` e `fim` ficam no `localStorage`
+Almas, total de sombras mortas (`kills`: as flores avermelham até 60), nível de vida, itens da bolsa (`items`), estatísticas (`stats`: força, resistência, domínio), melhorias do terço (`terco.rec`, `terco.res`) e da oração (`reza`), abertura vista (`intro`), técnicas (`skills`), fragmentos do verso (`frag`), lanternas acesas (`lanterns`), `ikari`, último santuário (`shrine`), conversas com o monge (`monge`), `escada` e `fim` ficam no `localStorage`
 do navegador (chave `nightwalker`). Para zerar, apague os dados do site.
 
 No console do navegador, `window.__nw` expõe `player`, `GAME`, `SHIELD`, `INTERACT`, `keys`, `PRAYER`, `WORLD`, `SKILL`, `prog`, `STAIRS` e `MIRROR` para depuração.

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { preco } from '../core/params.js';
 import { M4, V3, ease, rand } from '../core/math.js';
 import { GAME, PRAYER, player } from '../game/state.js';
 import { B, hero } from './character.js';
@@ -14,7 +15,7 @@ import { prog, saveProg } from '../game/souls.js';
 export const REZA_MAX_LV = 3;
 export const rezaCura = () => 5 + 3 * prog.reza;            // vida por segundo
 export const rezaForca = () => 1 + 0.3 * prog.reza;         // velocidade para acender as lanternas
-export const rezaCost = () => 15 * Math.pow(2, prog.reza);
+export const rezaCost = () => preco(15 * Math.pow(2, prog.reza));
 export function upgradeReza() {
   if (prog.reza >= REZA_MAX_LV || prog.souls < rezaCost()) return false;
   prog.souls -= rezaCost(); prog.reza++; saveProg();

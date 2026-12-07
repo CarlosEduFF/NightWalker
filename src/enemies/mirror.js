@@ -8,8 +8,9 @@ import { ATK, TE, TW } from '../player/combat.js';
 import { inSweep } from '../player/skills.js';
 import { eyeTex, smokeBurst, sparks } from '../fx/particles.js';
 import { damage } from '../game/health.js';
-import { prog } from '../game/souls.js';
+import { ALMAS, atkMult, prog } from '../game/souls.js';
 import { bladeHits, killReward } from './shadows.js';
+import { inSanctuary, keepOutOfTemple } from '../places/temple.js';
 
 // ---------------------------------------------------------------- sombra-espelho
 // Uma silhueta negra do próprio andarilho. Repete cada movimento seu com DELAY segundos de atraso:
@@ -46,12 +47,12 @@ function appear() {
 function vanish() { MIRROR.state = 'off'; clone.visible = false; smokeBurst.emit(MIRROR.pos.clone().add(new V3(0, 1, 0)), 40, 2, 1.5, 1.2); }
 function hurt(n) {
   if (MIRROR.inv > 0) return;
-  MIRROR.hp -= n; MIRROR.inv = 0.35; MIRROR.flash = 1;
+  MIRROR.hp -= n * atkMult(); MIRROR.inv = 0.35; MIRROR.flash = 1;
   sparks.emit(MIRROR.pos.clone().add(new V3(0, 1.2, 0)), 20, 5, 1.2, 0.4); FX.hitStop = 0.06; FX.shake = Math.max(FX.shake, 0.12);
   if (MIRROR.hp <= 0) {
     MIRROR.state = 'dying'; MIRROR.t = 0;
     smokeBurst.emit(MIRROR.pos.clone().add(new V3(0, 1, 0)), 120, 4.5, 1.5, 1.8);
-    killReward(MIRROR.pos, 5, 3);
+    killReward(MIRROR.pos, ALMAS.espelho, 3);
   }
 }
 export function updateMirror(dt, t, striking) {
@@ -78,8 +79,9 @@ export function updateMirror(dt, t, striking) {
     const v = goal.sub(MIRROR.pos).setY(0), L = v.length();
     MIRROR.pos.addScaledVector(v, Math.min(1, dt * (L > 6 ? 1.5 : 3)));
   }
+  keepOutOfTemple(MIRROR.pos);
   // o golpe copiado: começa quando o instantâneo atrasado começa a cortar
-  if (snap.strike && !MIRROR.wasStrike && d < 2.9 && !GAME.dead) {
+  if (snap.strike && !MIRROR.wasStrike && d < 2.9 && !GAME.dead && !inSanctuary(player.pos.x, player.pos.z)) {
     const r = damage(12, MIRROR.pos.clone().addScaledVector(to, 1).setY(player.pos.y + 1.2));
     if (r === 'aparou') hurt(1);
     else if (r === 'dano') FX.shake = Math.max(FX.shake, 0.2);

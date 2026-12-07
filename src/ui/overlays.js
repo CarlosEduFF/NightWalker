@@ -37,4 +37,3 @@ export function fade(color, ms = 600) {
 }
 
 document.getElementById('leitor').addEventListener('click', () => closeUI());
-document.getElementById('altarFechar').addEventListener('click', () => closeUI());

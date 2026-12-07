@@ -9,6 +9,7 @@ import { openScroll } from '../ui/reader.js';
 import { EPITAPHS } from './scrolls.js';
 import { box, part, texStone } from './temple.js';
 import { scene } from '../core/renderer.js';
+import { smokeBurst, sparks } from '../fx/particles.js';
 
 // ---------------------------------------------------------------- cemitério em volta da lápide de Ikari
 // Lápides menores, tortas, algumas com inscrições (falam de outros chefes que ainda dormem).
@@ -40,9 +41,19 @@ spots.forEach((p, k) => {
     box(0.34, h, 0.3, S, 0, 0.16 + h / 2, 0, g);
     part(new THREE.PlaneGeometry(0.22, h * 0.8), inscrMat, 0, 0.16 + h / 2, 0.152, g, false);
   }
-  colliders.push({ x: p.x, z: p.z, r: 0.42 });
+  colliders.push({ x: p.x, z: p.z, r: 0.42, stone: g });   // `stone`: o Ikari derruba (enemies/boss.js)
   if (k < EPITAPHS.length) {
     const fr = new V3(0, 0, 1).applyEuler(g.rotation);
     interactables.push({ pos: new V3(p.x, g.position.y, p.z).addScaledVector(fr, 0.9), r: 1.2, label: 'ler a inscrição', action: () => openScroll(EPITAPHS[k]) });
   }
 });
+
+// o Ikari passa por cima: a lápide tomba, vira entulho e deixa de bloquear
+export function quebrarLapide(c) {
+  const g = c.stone; if (!g) return;
+  const dir = Math.random() < 0.5 ? 1 : -1;
+  g.rotation.set(1.4 * dir, g.rotation.y, (Math.random() - 0.5) * 0.4);
+  g.position.y -= 0.12;
+  smokeBurst.emit(new V3(c.x, g.position.y + 0.5, c.z), 22, 2.5, 1, 1);
+  sparks.emit(new V3(c.x, g.position.y + 0.4, c.z), 14, 4, 1, 0.4);
+}

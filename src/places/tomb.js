@@ -41,7 +41,7 @@ export const tomb = (() => {
     base = end; dir.add(new V3((rand() - .5) * 0.5, 0, (rand() - .5) * 0.5)).normalize(); r *= 0.8;
   }
   for (const s of [-1, 1]) buildToro(TOMB.x + Math.cos(-0.6) * s * 2.6, TOMB.z - Math.sin(-0.6) * s * 2.6 + 0.6);
-  colliders.push({ x: TOMB.x, z: TOMB.z, r: 0.95 });
+  colliders.push({ x: TOMB.x, z: TOMB.z, r: 0.95, tomb: true });   // `tomb`: o Ikari nasce dela e a atravessa
   const front = new V3(Math.sin(-0.6), 0, Math.cos(-0.6));
   interactables.push({ pos: new V3(TOMB.x, FLAT[2].h, TOMB.z).addScaledVector(front, 1.1), r: 1.5, label: 'tocar a lápide', action: () => openTomb() });
   // fumaça do incenso

@@ -525,3 +525,5 @@ body.em-menu #hud, body.dominio #hud, body.cinema #hud { opacity: 0 !important; 
 .cb-k.sq { color: #7a3a6a; } .cb-k.tri { color: #2a6a52; }
 .cb-txt b { display: block; font-weight: 400; font-size: 16px; }
 .cb-txt small { font-style: italic; color: #85776a; font-size: 14px; }
+/* ícone de cadeado nas dicas de bloqueio ("precisa do nível…"): sem tamanho, o SVG ocupava a largura toda */
+.tela-al .tc-falta .ic { flex: none; width: 16px; height: 16px; }

@@ -5,6 +5,7 @@ import { TERCO_MAX_LV, tercoCost, tercoHits, tercoRecharge, upgradeTerco } from 
 import { REZA_MAX_LV, rezaCost, rezaCura, upgradeReza } from '../player/prayer.js';
 import { RAMOS, TECNICAS, buySkill, custoTecnica, nivelDaLinha, skillLock } from '../player/skills.js';
 import { ICON } from './icons.js';
+import { COMBOS } from '../player/combat.js';
 import { closeUI, openUI } from './overlays.js';
 
 // ---------------------------------------------------------------- Altar das Almas (santuários) e Bolsa (Start / Enter)
@@ -90,7 +91,14 @@ function arvore(T) {
       : T.loja ? `<span class="tc-falta">${custo(custoTecnica(id))} · ${pode ? 'selecione de novo para aprender' : 'almas insuficientes'}</span>`
         : `<span class="tc-falta">aprenda num altar · ${custo(custoTecnica(id))}</span>`;
   return `<div class="arv">${cols}</div><div class="no-det${tem ? ' tem' : ''}"><div class="tc-ic">${ICON[id]}</div>` +
-    `<div class="no-det-txt"><div class="tc-nome">${t.nome}</div><div class="tc-desc">${t.desc}</div></div><div class="no-det-pe">${pe}</div></div>`;
+    `<div class="no-det-txt"><div class="tc-nome">${t.nome}</div><div class="tc-desc">${t.desc}</div></div><div class="no-det-pe">${pe}</div></div>` + combos();
+}
+// combos: não se compram, abrem sozinhos com o nível de vida
+const tecla = (k) => (k === 'L' ? '<i class="cb-k sq">□</i>' : '<i class="cb-k tri">△</i>');
+function combos() {
+  return '<div class="cb-lista"><div class="cb-tit">Combos <small>abrem com o nível de vida · □ = clique / E · △ = R</small></div>' +
+    COMBOS.map((c) => { const ok = prog.level >= c.nivel; return `<div class="cb${ok ? ' aberto' : ''}"><span class="cb-kj">${c.kj}</span><span class="cb-seq">${c.seq.split('').map(tecla).join('')}</span>` +
+      `<span class="cb-txt"><b>${c.nome}</b><small>${ok ? c.desc : `abre no nível ${c.nivel}`}</small></span></div>`; }).join('') + '</div>';
 }
 
 function itens() {

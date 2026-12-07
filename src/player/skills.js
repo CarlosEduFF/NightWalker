@@ -15,7 +15,6 @@ import { DOM } from './dominio.js';
 export const TECNICAS = {
   avanco: { nome: 'Avanço', custo: 100, desc: '<b>X</b> / <b>←</b>: um disparo rápido; nada o atinge durante o avanço.' },
   aparar: { nome: 'Aparar', custo: 600, desc: 'Golpeie no instante em que o ataque chega: o dano some e a sombra se desfaz.' },
-  combo3: { nome: 'Terceiro corte', custo: 4000, desc: 'O terceiro golpe rápido seguido vira um corte largo que atinge tudo à frente.' },
   corrida: { nome: 'Corte em corrida', custo: 20000, desc: 'Correndo, <b>clique</b> / <b>□</b> dá um bote cortando; nada o atinge no bote.' },
   rasteiro: { nome: 'Corte rasteiro', custo: 100, desc: 'Agachado (<b>Z</b> / <b>↓</b>), <b>clique</b> / <b>□</b> corta rente ao chão em meia-lua: derruba as rastejantes.' },
   fincar: { nome: 'Fincar a lâmina', custo: 700, desc: '<b>Segure R</b> / <b>△</b>: finca a espada no chão e solta uma onda em volta.' },
@@ -26,7 +25,7 @@ export const TECNICAS = {
   circulo: { nome: 'Círculo de bênção', custo: 4500, desc: 'Quando o escudo de bênção se parte, ele solta uma onda que desfaz as sombras em volta.' },
 };
 export const RAMOS = [
-  { id: 'rapida', nome: 'Lâmina rápida', kanji: '速', nos: ['avanco', 'aparar', 'combo3', 'corrida'] },
+  { id: 'rapida', nome: 'Lâmina rápida', kanji: '速', nos: ['avanco', 'aparar', 'corrida'] },
   { id: 'pesada', nome: 'Lâmina pesada', kanji: '重', nos: ['rasteiro', 'fincar', 'mergulho', 'iai'] },
   { id: 'terco', nome: 'Terço', kanji: '珠', nos: ['chicote', 'contas', 'circulo'], terco: true },
 ];

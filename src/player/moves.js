@@ -3,7 +3,7 @@ import { V3, lerp } from '../core/math.js';
 import { scene } from '../core/renderer.js';
 import { canvasTex } from '../core/textures.js';
 import { FX, GAME, INTRO, SHIELD, SKILL, player } from '../game/state.js';
-import { ATK, DRAW, T_END, request, startAttack } from './combat.js';
+import { ATK, COMBOS, DRAW, T_END, comboAberto, request, startAttack } from './combat.js';
 import { throwOrbs } from './skills.js';
 import { useShield } from './rosary.js';
 import { B } from './character.js';
@@ -16,7 +16,16 @@ import { DOM, dominioSlash } from './dominio.js';
 //   ataque pesado: segurando o terço → contas · no ar → mergulho · segurar → fincar · tocar → kiriotoshi
 //   terço (L1 / Q / botão direito): segurar e atacar usa o terço; soltar sem ter atacado ergue o escudo
 export const PLANT_T = 0.42;                    // segundos segurando o pesado para fincar
-const H = { heavy: -1, bead: false, beadUsed: false, runCool: 0, whipCool: 0, orbCool: 0 };
+const H = { heavy: -1, bead: false, beadUsed: false, runCool: 0, whipCool: 0, orbCool: 0, petalas: [] };
+// ---- combos: guarda os últimos toques (L = □, H = △); um intervalo maior que SEQ_GAP recomeça a sequência
+const SEQ_GAP = 0.8, SEQ = { s: '', t: -9 };
+function toque(k) { const now = performance.now() / 1000; if (now - SEQ.t > SEQ_GAP) SEQ.s = ''; SEQ.s = (SEQ.s + k).slice(-4); SEQ.t = now; }
+const fecha = (seq) => SEQ.s.endsWith(seq) && comboAberto(seq);
+function anunciar(seq) {
+  const c = COMBOS.find((k) => k.seq === seq), el = document.getElementById('combo'); if (!c || !el) return;
+  el.innerHTML = `${c.kj} ${c.nome}<small>combo</small>`; el.classList.add('on');
+  clearTimeout(anunciar.tm); anunciar.tm = setTimeout(() => el.classList.remove('on'), 1300);
+}
 const canAct = () => GAME.mode === 'play' && !GAME.ui && !GAME.dead && !INTRO.on;
 const running = () => player.vel > 6 && !player.air;
 const beadMode = () => H.bead && SHIELD.owned;
@@ -30,6 +39,9 @@ export function lightPress() {
   if (beadMode() && SKILL.unlocked.chicote) { H.beadUsed = true; whip(); return; }
   if (player.crouch && SKILL.unlocked.rasteiro) { request('low'); return; }
   if (running() && SKILL.unlocked.corrida && H.runCool <= 0 && !ATK.active) { runCut(); return; }
+  toque('L');
+  if (fecha('LHL')) { SEQ.s = ''; garra(); anunciar('LHL'); return; }          // □ △ □
+  if (fecha('LLL') && ATK.active) anunciar('LLL');                               // □ □ □ (sai em combat.js)
   request('light');
 }
 // corte em corrida: bote curto e invulnerável com um corte em cone à frente
@@ -46,6 +58,9 @@ export function heavyPress() {
   if (DOM.active) { dominioSlash(true); return; }
   if (beadMode() && SKILL.unlocked.contas) { H.beadUsed = true; throwBeads(); return; }
   if (player.air && SKILL.unlocked.mergulho) { plunge(); return; }
+  toque('H');
+  if (fecha('LLLH')) { SEQ.s = ''; request('lua'); H.petalas = [0.4, 0.65]; anunciar('LLLH'); return; }   // □ □ □ △
+  if (fecha('LLH')) { SEQ.s = ''; request('lua'); anunciar('LLH'); return; }                             // □ □ △
   H.heavy = 0;
 }
 export function heavyRelease() {
@@ -54,6 +69,13 @@ export function heavyRelease() {
   if (canAct()) request('heavy');
 }
 function plant() { request('plant'); }
+// Garra da Raposa: bote curto e invulnerável com um corte em leque à frente
+function garra() {
+  SKILL.dashT = 0.16; SKILL.inv = 0.32;
+  request('fin');
+  SKILL.sweep = { origin: player.pos.clone(), dir: fwd(), r: 3.2, cos: 0.25, wait: 0.12, fire: false, k: 0.55 };
+  FX.shake = Math.max(FX.shake, 0.12);
+}
 function plunge() {
   if (ATK.active && ATK.style === 'plunge') return;
   if (DRAW.state !== 'drawn') { DRAW.state = 'drawn'; DRAW.T = T_END; DRAW.fast = false; }   // saca na hora: não dá tempo no ar
@@ -121,4 +143,11 @@ export function updateMoves(dt, t) {
     }
   }
   updateWhip(dt, t);
+  // Mil Pétalas: mais dois giros depois do primeiro
+  H.petalas = H.petalas.map((x) => x - dt).filter((x) => {
+    if (x > 0) return true;
+    SKILL.sweep = { origin: player.pos.clone(), dir: fwd(), r: 3.6, full: true, wait: 0, fire: false };
+    sparks.emit(player.pos.clone().setY(player.pos.y + 1), 36, 7, 1, 0.45); FX.shake = Math.max(FX.shake, 0.2);
+    return false;
+  });
 }

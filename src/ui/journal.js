@@ -3,6 +3,7 @@ import { GAME } from '../game/state.js';
 import { ALMAS, STAT_MAX_LV, costFor, prog } from '../game/souls.js';
 import { knownVerse, phase } from '../game/phase.js';
 import { TECNICAS } from '../player/skills.js';
+import { COMBOS } from '../player/combat.js';
 import { closeUI, openUI } from './overlays.js';
 
 // ---------------------------------------------------------------- diário (J / Start): um caderno escrito a pincel
@@ -64,6 +65,8 @@ function aperfeicoar() {
     linha('命', 'Vida', `Nível <b>${prog.level}</b>. O próximo pede <b>${costFor(prog.level)}</b> almas, num santuário (祠). Cada nível alonga o cachecol e abre uma nova linha da árvore de técnicas.`),
     linha('力', 'Atributos', `Força ${st.forca}/${STAT_MAX_LV} · Resistência ${st.resistencia}/${STAT_MAX_LV} · Velocidade ${st.velocidade}/${STAT_MAX_LV} · Domínio ${st.dominio}/${STAT_MAX_LV}. A velocidade solta a corrida; o domínio alonga o Domínio Perfeito.`),
     linha('技', 'Técnicas', `<b>${nt}</b> de ${Object.keys(TECNICAS).length} aprendidas. As primeiras custam pouco; as últimas, uma vida inteira de almas.`),
+    linha('連', 'Combos', COMBOS.map((c) => (prog.level >= c.nivel ? `<b>${c.nome}</b> (${c.seq.replace(/L/g, '□').replace(/H/g, '△').split('').join(' ')})` : `??? · nível ${c.nivel}`)).join(' · ') + '. Toque as teclas seguidas, sem parar.'),
+    linha('狐', 'Kitsune', 'A raposa de nove caudas anda ao seu lado. Quando o anel em volta dela se fecha (com o tempo e com cada sombra cortada), K (R3) a solta para caçar as sombras por perto.'),
     linha('灯', 'Lanternas', 'Cada lanterna pede uma oração e 60 almas. A oração chama as sombras: lute sem largar a chama.'),
     linha('祈', 'Oração', 'Segurar C (L2) ajoelha e cura. No altar, a oração aprende a curar mais e acender mais rápido.'),
     linha('道', 'Domínio Perfeito', 'Corte sombras até a barrinha brilhar. Então G (L3 + R3): a essência sobe, o mundo some e cada gesto corta sem que a lâmina saia da bainha.'),

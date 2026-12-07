@@ -507,3 +507,21 @@ body.cinema #dominio, body.cinema #score, body.cinema #bussola, body.cinema #pro
 #mortes { font: italic 14px 'Cormorant Garamond', Georgia, serif; letter-spacing: .08em; color: #9a9a9a; text-shadow: 0 1px 3px #000; }
 #hud #dominio { position: static; width: 150px; height: 4px; margin-top: 3px; }
 body.em-menu #hud, body.dominio #hud, body.cinema #hud { opacity: 0 !important; }
+/* nome do combo: pincelada vermelha que aparece e some */
+#combo { position: fixed; right: 7vw; top: 38vh; font: 34px 'Yuji Syuku', 'Shippori Mincho', serif; color: #f2ede4; letter-spacing: .12em; pointer-events: none; z-index: 6;
+  text-shadow: 0 0 18px rgba(227,32,42,.9), 0 2px 4px #000; opacity: 0; transform: translateX(20px); transition: opacity .25s, transform .25s; }
+#combo small { display: block; font-size: 15px; color: #e3202a; letter-spacing: .3em; }
+#combo.on { opacity: 1; transform: none; }
+/* lista de combos (aba Técnicas) */
+.cb-lista { margin-top: 14px; padding-top: 10px; border-top: 1px solid rgba(70,48,25,.25); }
+.cb-tit { font: 18px 'Yuji Syuku', serif; margin-bottom: 6px; }
+.cb-tit small { margin-left: 10px; font: italic 13px 'IM Fell English', serif; color: #85776a; }
+.cb { display: grid; grid-template-columns: 34px auto 1fr; align-items: center; gap: 12px; padding: 7px 4px; border-bottom: 1px solid rgba(70,48,25,.14); opacity: .5; }
+.cb.aberto { opacity: 1; }
+.cb-kj { display: grid; place-items: center; width: 30px; height: 30px; font: 18px 'Shippori Mincho', serif; color: #f3e9e4; background: #a3121a; border-radius: 2px; transform: rotate(-4deg); }
+.cb:not(.aberto) .cb-kj { background: none; color: #85776a; border: 1px dashed #85776a; }
+.cb-seq { display: inline-flex; gap: 4px; }
+.cb-k { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; border: 1px solid #4a4036; font: normal 15px Georgia, serif; }
+.cb-k.sq { color: #7a3a6a; } .cb-k.tri { color: #2a6a52; }
+.cb-txt b { display: block; font-weight: 400; font-size: 16px; }
+.cb-txt small { font-style: italic; color: #85776a; font-size: 14px; }

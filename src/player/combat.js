@@ -4,6 +4,7 @@ import { M4, Q4, V3, clamp, ease, smooth } from '../core/math.js';
 import { scene } from '../core/renderer.js';
 import { FX, GAME, SKILL, player } from '../game/state.js';
 import { smokeBurst, sparks } from '../fx/particles.js';
+import { prog } from '../game/souls.js';
 import { B, LEFT_REST, REST, hero } from './character.js';
 import { _q, blendMat, solveArm } from './ik.js';
 
@@ -132,15 +133,25 @@ export const HEAVY_R = 2.8, HEAVY_COOL = 0.5;
 // plant (fincar) e plunge (mergulho). ATK.t corre no "tempo do golpe rápido"; cada estilo tem o seu ritmo.
 export const ATK = { active: false, t: 0, kind: 1, queued: false, keys: KESA, from: null, heavy: false, hit: false, cool: 0, style: 'light', chain: 0 };
 export const TW = 0.085, TM = 0.125, TE = 0.165, TH = 0.22, ATK_DUR = 0.42;   // preparação, meio, fim do corte, segura, volta
+// Combos: sequências de □ (L) e △ (H) seguidas (no máximo SEQ_GAP s entre os toques), liberadas pelo nível de vida.
+// player/moves.js lê a sequência; o Terceiro Corte (□□□) sai pela corrente de golpes emendados aqui embaixo.
+export const COMBOS = [
+  { seq: 'LLH', nome: 'Lua Partida', kj: '月', nivel: 1, desc: 'um giro com a lâmina que corta tudo em volta' },
+  { seq: 'LLL', nome: 'Terceiro Corte', kj: '三', nivel: 2, desc: 'o terceiro golpe abre um corte largo à frente' },
+  { seq: 'LHL', nome: 'Garra da Raposa', kj: '狐', nivel: 3, desc: 'um bote curto e um corte em leque; nada o atinge no bote' },
+  { seq: 'LLLH', nome: 'Mil Pétalas', kj: '花', nivel: 4, desc: 'três giros seguidos que desfazem tudo em volta' },
+];
+export const comboAberto = (seq) => { const c = COMBOS.find((k) => k.seq === seq); return !!c && prog.level >= c.nivel; };
 const RATE = {
   light: () => 1,
   fin: (t) => (t < TW ? 0.55 : t < TH ? 0.9 : 0.6),
+  lua: (t) => (t < TW ? 0.5 : t < TH ? 0.85 : 0.55),
   heavy: (t) => (t < TW ? 0.25 : t < TH ? 0.9 : 0.45),
   low: (t) => (t < TW ? 0.7 : t < TH ? 1 : 0.6),
   plant: (t) => (t < TW ? 0.3 : t < TE ? 0.9 : t < TH ? 0.1 : 0.4),   // fica cravada um instante
   plunge: (t) => (t < TM ? 1.4 : player.air ? 0 : t < TH ? 1 : 0.5),  // segura a lâmina apontada até tocar o chão
 };
-const KEYS = { heavy: HEAVY, low: LOWCUT, plant: PLANT, plunge: PLANT, fin: KESA };
+const KEYS = { heavy: HEAVY, low: LOWCUT, plant: PLANT, plunge: PLANT, fin: KESA, lua: YOKO };
 // Guarda atual: chudan parado/andando; correndo, a espada vai para trás numa mão só (estilo ninja)
 export const RUN_HOLD = swordPose(new V3(-0.32, 0.92, -0.35), new V3(-0.15, 0.2, -1), new V3(0, -1, 0));
 export let GUARD = CHUDAN.clone();
@@ -160,9 +171,9 @@ export function startAttack(from, style = 'light') {
   ATK.active = true; ATK.t = 0; ATK.from = from; ATK.hit = false; BLADE.prev = null;
   if (style === 'light') {
     ATK.chain = from && ATK.style === 'light' ? ATK.chain + 1 : 0;   // golpes emendados
-    if (ATK.chain >= 2 && SKILL.unlocked.combo3) { style = 'fin'; ATK.chain = -1; }
+    if (ATK.chain >= 2 && comboAberto('LLL')) { style = 'fin'; ATK.chain = -1; }   // combo □□□
   } else ATK.chain = 0;
-  ATK.style = style; ATK.heavy = style !== 'light' && style !== 'fin';
+  ATK.style = style; ATK.heavy = !['light', 'fin', 'lua'].includes(style);
   if (style === 'light') { ATK.kind ^= 1; ATK.keys = ATK.kind ? YOKO : KESA; } else ATK.keys = KEYS[style];
 }
 // impactos: cada estilo solta a sua onda (SKILL.sweep), tremor e faíscas
@@ -178,13 +189,14 @@ function heavyImpact() {
   burst(player.pos.clone().addScaledVector(dir, 1.3), 34, false);
 }
 const IMPACT = {
+  lua: () => { SKILL.sweep = { origin: player.pos.clone(), dir: fwd(), r: 3.2, full: true, wait: 0, fire: false }; FX.shake = Math.max(FX.shake, 0.22); FX.hitStop = Math.max(FX.hitStop, 0.05); sparks.emit(player.pos.clone().setY(player.pos.y + 1), 40, 7, 1, 0.45); },
   heavy: heavyImpact,
   fin: () => { const dir = fwd(); SKILL.sweep = { origin: player.pos.clone(), dir, r: 2.6, cos: -0.1, wait: 0, fire: false, k: 0.48 }; FX.shake = Math.max(FX.shake, 0.15); sparks.emit(player.pos.clone().addScaledVector(dir, 1.2).setY(player.pos.y + 1), 26, 5, 1.2, 0.4); },
   low: () => { const dir = fwd(); SKILL.sweep = { origin: player.pos.clone(), dir, r: 2.3, cos: -0.35, y: 0.3, wait: 0, fire: false, k: 0.42 }; FX.shake = Math.max(FX.shake, 0.1); smokeBurst.emit(player.pos.clone().addScaledVector(dir, 1).setY(player.pos.y + 0.2), 16, 2, 0.6, 0.7); },
   plant: () => { SKILL.sweep = { origin: player.pos.clone(), dir: fwd(), r: 3.6, full: true, wait: 0, fire: false }; FX.shake = Math.max(FX.shake, 0.32); FX.hitStop = Math.max(FX.hitStop, 0.08); burst(player.pos.clone().addScaledVector(fwd(), 0.6), 50, true); },
   plunge: () => { SKILL.sweep = { origin: player.pos.clone(), dir: fwd(), r: 3.0, full: true, wait: 0, fire: false }; FX.shake = Math.max(FX.shake, 0.36); FX.hitStop = Math.max(FX.hitStop, 0.08); burst(player.pos.clone(), 56, true); },
 };
-const COOL = { heavy: HEAVY_COOL, plant: 0.8, plunge: 0.6 };
+const COOL = { heavy: HEAVY_COOL, plant: 0.8, plunge: 0.6, lua: 0.45 };
 export const FREEZE_A = params.has('A') ? +params.get('A') : null;   // teste: congela o golpe num instante (?A=0.12&k=1)
 export function stepAttack(dt) {
   if (FREEZE_A !== null) { ATK.active = true; ATK.t = FREEZE_A; ATK.keys = params.get('k') === '1' ? YOKO : KESA; return; }
@@ -218,6 +230,7 @@ export function attackBody() {
   const hit = smooth(TW, TE, t) * (1 - smooth(TH, ATK_DUR, t)), cut = t > TW - 0.02 && t < TE + 0.04;
   switch (ATK.style) {
     case 'heavy': return { turn: -0.08 * wind + 0.1 * hit, lean: -0.1 * wind + 0.26 * hit, crouch: -0.1 * hit, lunge: cut ? 6 : 0 };   // inclina para trás e desce o corpo
+    case 'lua': return { turn: -1.0 * wind + 1.3 * hit, lean: 0.2 * hit, crouch: -0.12 * hit, lunge: cut ? 2.5 : 0 };   // gira o corpo inteiro
     case 'fin': return { turn: -0.45 * wind + 0.55 * hit, lean: 0.16 * hit, crouch: -0.07 * hit, lunge: cut ? 5.5 : 0 };
     case 'low': return { turn: -0.25 * wind + 0.3 * hit, lean: 0.3 * Math.max(wind, hit), crouch: -0.12 * Math.max(wind, hit), lunge: cut ? 3 : 0 };
     case 'plant': return { turn: 0, lean: -0.12 * wind + 0.4 * hit, crouch: -0.3 * hit, lunge: 0 };

@@ -31,15 +31,18 @@ Jogo 3D em preto e branco (acentos vermelhos) no navegador. JavaScript puro (ES 
 | Saque, golpes, empunhadura | `player/combat.js` |
 | Qual golpe sai de cada entrada | `player/moves.js` |
 | Técnicas (dados `TECNICAS`/`RAMOS`, compra, avanço, golpes em área) | `player/skills.js` |
+| Domínio Perfeito (barra, essência, gestos de corte, HUD some) | `player/dominio.js` |
 | Marcha e pose, IK | `player/animation.js`, `player/ik.js` |
 | Terço/escudo, oração, cachecol | `player/rosary.js`, `player/prayer.js`, `player/scarf.js` |
 | Sombras e funções comuns de inimigos (nascimento, ondas, recompensa) | `enemies/shadows.js` |
 | Outros inimigos | `enemies/crawlers.js`, `archers.js`, `mirror.js`, `thief.js`, `boss.js` (Ikari) |
 | Templo, chão em camadas (`groundAt`) | `places/temple.js` |
-| Demais lugares | `places/` (`bamboo`, `graveyard`, `lanterns`, `monk`, `river`, `scrolls`, `shrines`, `sky-stair`, `tomb`, `well`) |
+| Demais lugares | `places/` (`bamboo`, `cave-shape` (rocha e formato da caverna), `dev-trail` (rastro do `?dev`), `graveyard`, `lanterns`, `monk`, `river`, `scrolls`, `shrines`, `sky-stair`, `tomb`, `well`) |
 | Terreno, céu, floresta, grama, flores, colisores | `world/` |
 | Teclado e mouse / controle | `input/controls.js`, `input/gamepad.js` |
 | Altar e bolsa, ícones, menu, diário, falas, pergaminho, avisos | `ui/` |
+| Abertura (acordar, primeira sombra) | `ui/intro.js` |
+| Capítulo II: mar invertido (protótipo; ideias em `docs/fase2.md`) | `places/ocean.js` |
 | Interação com `E` | `systems/interaction.js` |
 | Partículas, som | `fx/` |
 | Pós-processamento, câmera | `render/` |
@@ -56,6 +59,6 @@ Jogo 3D em preto e branco (acentos vermelhos) no navegador. JavaScript puro (ES 
 
 ## Teste rápido (URL)
 
-`?jogar` pula o menu · `?low` qualidade baixa · `?ir=templo|salao|estante|lapide|ponte|bambu|poco|caverna|lanterna|escada|portao` · `?tudo` cumpre os objetivos · `?terco` · `?chefe` / `?chefe=luta` · `?perto` · `?demo`
+`?jogar` pula o menu · `?low` qualidade baixa · `?ir=templo|salao|estante|lapide|ponte|bambu|poco|caverna|lanterna|escada|portao` · `?tudo` cumpre os objetivos · `?dev` rastro até as lanternas · `?terco` · `?chefe` / `?chefe=luta` · `?perto` · `?demo` · `?intro` · `?ir=oceano`
 
 No console, `window.__nw` expõe o estado para depuração. Ao me entregar uma mudança, indique o atalho que leva até ela.

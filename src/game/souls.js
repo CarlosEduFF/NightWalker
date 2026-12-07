@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { V3, ease, rand } from '../core/math.js';
 import { canvasTex } from '../core/textures.js';
+import { preco } from '../core/params.js';
 import { scene } from '../core/renderer.js';
 import { GAME, player } from './state.js';
 import { sparks } from '../fx/particles.js';
@@ -25,17 +26,34 @@ prog.kills = prog.kills || 0;                            // sombras mortas no to
 prog.items = prog.items || {};                          // bolsa: { terco: true }
 prog.terco = Object.assign({ rec: 0, res: 0 }, prog.terco);   // melhorias do terço: recarga e resistência
 prog.reza = prog.reza || 0;                             // nível da oração (cura e acende mais rápido)
-prog.skills = Object.assign({ aparar: false, avanco: false, iai: false }, prog.skills);   // técnicas do Altar
+prog.skills = Object.assign({ avanco: false, aparar: false, combo3: false, corrida: false, rasteiro: false, fincar: false, mergulho: false, iai: false, chicote: false, contas: false, circulo: false }, prog.skills);   // técnicas da árvore do Altar
 prog.frag = Object.assign([false, false, false], prog.frag);         // fragmentos do verso rasgado
 prog.lanterns = Object.assign([false, false, false, false], prog.lanterns);
 prog.ikari = !!(prog.ikari || prog.items.terco);       // Ikari já foi silenciado
 prog.shrine = prog.shrine ?? -1;                        // último santuário onde descansou (renasce lá)
 prog.monge = prog.monge || 0;                           // conversas com o monge
 prog.escada = !!prog.escada; prog.fim = !!prog.fim;     // a escada já desceu · o portão já foi aberto
+// estatísticas do andarilho: força (ataque), resistência (defesa) e domínio (Domínio Perfeito: alcance, duração e dano)
+prog.stats = Object.assign({ forca: 0, resistencia: 0, dominio: 0, velocidade: 0 }, prog.stats);
+export const STAT_MAX_LV = 5;
+export const FORCA_BONUS = 0.15, RESIST_CORTE = 0.08, DOMINIO_BONUS = 0.2;   // por nível
+export const DOMINIO_ABERTO = true;
+// velocidade: a corrida começa lenta (10) e chega a 33,5 no nível máximo; o trote (L3 / T) fica entre o andar e a corrida
+export const RUN_BASE = 10, RUN_NIVEL = 4.7, TROT_BASE = 3.4, TROT_NIVEL = 0.4;
+export const runSpeed = () => RUN_BASE + RUN_NIVEL * prog.stats.velocidade;
+export const trotSpeed = () => TROT_BASE + TROT_NIVEL * prog.stats.velocidade;
+export const atkMult = () => 1 + FORCA_BONUS * prog.stats.forca;
+export const defCut = () => RESIST_CORTE * prog.stats.resistencia;
+export const domMult = () => 1 + DOMINIO_BONUS * prog.stats.dominio;      // os ataques especiais multiplicam o dano por isto
+export const statCost = (k) => preco(20 * Math.pow(2, prog.stats[k]));
 export const maxHpFor = (lv) => 100 + 25 * lv;
-export const costFor = (lv) => 10 * Math.pow(2, lv);
+// economia: cada inimigo vale poucas almas e o custo do nível cresce rápido (30, 75, 190, 470…): na fase 1 dá para
+// chegar ao nível 2, no máximo; os seguintes ficam para o jogo avançado
+export const costFor = (lv) => preco(Math.round(30 * Math.pow(2.5, lv) / 5) * 5);
+export const ALMAS = { sombra: 1, rastejante: 1, arqueira: 2, espelho: 5, ladra: 6, ikari: 25 };   // almas por inimigo morto
 GAME.maxHp = maxHpFor(prog.level); GAME.hp = GAME.maxHp;
 prog.tempo = prog.tempo || 0;                           // segundos jogados neste save
+prog.intro = prog.intro ?? (prog.tempo > 20 || prog.kills > 0);   // já viu a abertura (saves antigos contam como vistos)
 export function saveProg() {
   if (saveBlocked) return;
   prog.salvo = Date.now();
@@ -49,6 +67,13 @@ export function upgradeLife() {
   if (prog.souls < c) return false;
   prog.souls -= c; prog.level++;
   GAME.maxHp = maxHpFor(prog.level); GAME.hp = GAME.maxHp;
+  saveProg(); updateSoulsUI();
+  return true;
+}
+export function upgradeStat(k) {
+  const c = statCost(k);
+  if ((k === 'dominio' && !DOMINIO_ABERTO) || prog.stats[k] >= STAT_MAX_LV || prog.souls < c) return false;
+  prog.souls -= c; prog.stats[k]++;
   saveProg(); updateSoulsUI();
   return true;
 }

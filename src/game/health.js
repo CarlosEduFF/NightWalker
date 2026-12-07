@@ -1,6 +1,7 @@
 import { FX, GAME, HURT, SHIELD, SKILL } from './state.js';
 import { ATK } from '../player/combat.js';
 import { sparks } from '../fx/particles.js';
+import { defCut } from './souls.js';
 
 // ---- vida, dano e morte
 // damage() devolve o que aconteceu: 'esquiva' (avanço), 'aparou' (golpe no instante certo), 'escudo' ou 'dano'.
@@ -19,7 +20,7 @@ export function damage(n, from) {
     if (n >= 4) { SHIELD.hits--; SHIELD.flash = 1; FX.shake = Math.max(FX.shake, 0.12); if (SHIELD.hits <= 0) { SHIELD.active = false; SHIELD.broke = 1; } }
     return 'escudo';
   }
-  GAME.hp = Math.max(0, GAME.hp - n);
+  GAME.hp = Math.max(0, GAME.hp - n * (1 - defCut()));   // a resistência absorve parte do golpe
   GAME.lastHurt = GAME.time;
   HURT.v = Math.max(HURT.v, Math.min(1, 0.35 + n / 15));
   if (GAME.hp <= 0) die();

@@ -10,6 +10,7 @@ import { aviso, banner, fade } from '../ui/overlays.js';
 import { openScroll } from '../ui/reader.js';
 import { interactables } from '../systems/interaction.js';
 import { FRAGMENT_SCROLLS } from './scrolls.js';
+import { CAVE_PTS, CAVE_ROOMS, TUN, caveSD, caveShell } from './cave-shape.js';
 import { M_dark, M_redLamp, M_wood, box, glowSprite, groundOverride, part, texStone } from './temple.js';
 import { prog } from '../game/souls.js';
 
@@ -36,9 +37,8 @@ export const CAVE_Y = WY - 40;
 }
 
 // ---- a caverna: salão A (sob o poço) → túnel → câmara C (o fragmento)
-const P = [[0, 0], [7, 4], [13, -1], [20, 3]].map(([x, z]) => new V3(WELL.x + x, CAVE_Y, WELL.z + z));
-const SHAPES = [{ c: P[0], r: 4.6 }, { c: P[3], r: 5.8 }];      // salões (círculos) + túnel (cápsulas entre os pontos)
-const TUN = 2.1;
+const P = CAVE_PTS.map(([x, z]) => new V3(WELL.x + x, CAVE_Y, WELL.z + z));
+const SHAPES = CAVE_ROOMS.map((s) => ({ c: P[s.i], r: s.r }));  // salões (círculos) + túnel (cápsulas entre os pontos)
 function nearestOnSeg(p, a, b) { const ab = b.clone().sub(a).setY(0), t = Math.max(0, Math.min(1, p.clone().sub(a).setY(0).dot(ab) / ab.lengthSq())); return a.clone().addScaledVector(ab, t); }
 // mantém o andarilho dentro da caverna (chamado por main.js depois de mover)
 export function constrainCave(p) {
@@ -51,12 +51,19 @@ export function constrainCave(p) {
 }
 // a câmera também fica do lado de dentro
 export const caveCeil = () => CAVE_Y + 3.1;
+// anda do andarilho até a câmera e para antes da rocha (nas curvas do túnel a parede ficaria no meio)
+export function constrainCaveCam(look, want) {
+  const p = look.clone(), len = look.distanceTo(want);
+  for (let i = 1; i <= 24; i++) {
+    const q = look.clone().lerp(want, i / 24);
+    if (caveSD(q.x - WELL.x, q.z - WELL.z) > -0.15 && (len * i) / 24 > 0.9) break;
+    p.copy(q);
+  }
+  want.copy(p); constrainCave(want);
+}
 {
-  const rock = new THREE.MeshStandardMaterial({ color: '#77777b', roughness: 1, map: texStone, side: THREE.BackSide });
-  const bumpy = (geo) => { const p = geo.attributes.position; for (let i = 0; i < p.count; i++) { const v = new V3().fromBufferAttribute(p, i), k = 1 + (rand() - 0.5) * 0.12; p.setXYZ(i, v.x * k, v.y * k, v.z * k); } geo.computeVertexNormals(); return geo; };
-  for (const s of SHAPES) { const m = new THREE.Mesh(bumpy(new THREE.SphereGeometry(s.r + 0.4, 28, 16)), rock); m.scale.y = 0.75; m.position.set(s.c.x, CAVE_Y + 0.4, s.c.z); scene.add(m); }
-  const curve = new THREE.CatmullRomCurve3(P.map((q) => q.clone().setY(CAVE_Y + 1.0)));
-  scene.add(new THREE.Mesh(bumpy(new THREE.TubeGeometry(curve, 60, TUN + 0.5, 12)), rock));
+  const rock = new THREE.MeshStandardMaterial({ color: '#77777b', roughness: 1, map: texStone, side: THREE.DoubleSide, flatShading: true });
+  const shell = new THREE.Mesh(caveShell(), rock); shell.position.set(WELL.x, CAVE_Y, WELL.z); scene.add(shell);
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(40, 30).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#5d5d60', roughness: 1, map: texStone }));
   floor.position.set(WELL.x + 10, CAVE_Y, WELL.z + 1); scene.add(floor);
   // luz que cai do poço

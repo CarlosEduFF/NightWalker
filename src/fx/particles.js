@@ -7,6 +7,23 @@ import { scene } from '../core/renderer.js';
 export const smokeTex = canvasTex(64, 64, (g, w) => { const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.5, 'rgba(255,255,255,.45)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, w); });
 export const eyeTex = canvasTex(64, 64, (g, w) => { const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, '#fff'); gr.addColorStop(0.18, '#ff3a2a'); gr.addColorStop(0.45, 'rgba(255,20,10,.35)'); gr.addColorStop(1, 'rgba(255,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, w); });
 
+// Olho das sombras: fenda afiada com pupila vertical e um halo fraco. makeEye(lado) inclina cada um (cenho franzido).
+export const evilEyeTex = canvasTex(128, 128, (g, w) => {
+  const c = w / 2;
+  const halo = g.createRadialGradient(c, c, 0, c, c, c); halo.addColorStop(0, 'rgba(255,30,15,.55)'); halo.addColorStop(0.45, 'rgba(255,10,5,.16)'); halo.addColorStop(1, 'rgba(255,0,0,0)');
+  g.fillStyle = halo; g.fillRect(0, 0, w, w);
+  const iris = g.createRadialGradient(c, c + 5, 2, c, c + 5, 50); iris.addColorStop(0, '#ffb09a'); iris.addColorStop(0.35, '#ff3a22'); iris.addColorStop(1, '#a00000');
+  g.fillStyle = iris;
+  g.beginPath(); g.moveTo(8, c); g.quadraticCurveTo(c, c - 12, 120, c - 6); g.quadraticCurveTo(c + 8, c + 36, 8, c); g.fill();
+  g.fillStyle = '#000'; g.beginPath(); g.ellipse(c, c + 4, 4.5, 17, 0, 0, Math.PI * 2); g.fill();
+});
+export function makeEye(side, size) {
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: evilEyeTex, color: new THREE.Color(4, 0.3, 0.2), blending: THREE.AdditiveBlending, depthWrite: false, fog: false, transparent: true, rotation: side * 0.42 }));
+  if (side < 0) { sp.material.map = evilEyeTexL; }
+  sp.scale.set(size, size, 1); sp.renderOrder = 3; return sp;
+}
+const evilEyeTexL = canvasTex(128, 128, (g, w) => { g.translate(w, 0); g.scale(-1, 1); g.drawImage(evilEyeTex.image, 0, 0); });
+
 // Partículas de explosão (fumaça preta + faíscas vermelhas), compartilhadas
 export function particlePool(N, mat) {
   const pos = new Float32Array(N * 3), geo = new THREE.BufferGeometry();

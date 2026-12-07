@@ -1,21 +1,21 @@
 import * as THREE from 'three';
 import { LOW } from '../core/params.js';
-import { V3, rand } from '../core/math.js';
+import { V3, lerp, rand } from '../core/math.js';
 import { scene } from '../core/renderer.js';
 import { heightAt } from '../world/terrain.js';
 import { FX, GAME, SPAWN, player, spawnsHere } from '../game/state.js';
 import { inSweep } from '../player/skills.js';
-import { eyeTex, smokeBurst, smokeTex, sparks } from '../fx/particles.js';
+import { makeEye, smokeBurst, smokeTex, sparks } from '../fx/particles.js';
 import { damage } from '../game/health.js';
-import { prog } from '../game/souls.js';
-import { keepOutOfTemple } from '../places/temple.js';
-import { bladeHits, killReward, shadowGeo, shadowMaterial, sheltered, spawnPoint, waveFull } from './shadows.js';
+import { ALMAS, prog } from '../game/souls.js';
+import { inSanctuary, keepOutOfTemple } from '../places/temple.js';
+import { bladeHits, bodyAxis, ghostPose, killReward, shadowGeo, shadowMaterial, sheltered, spawnPoint, waveFull } from './shadows.js';
 
 // ---------------------------------------------------------------- sombra arqueira
 // Fica longe (13–20 m), estica um arco de fumaça e dispara uma flecha vermelha.
 // A flecha pode ser rebatida com a lâmina (ou aparada): rebatida, volta e desfaz a arqueira.
 // Equilíbrio: mira longa e bem visível, flecha mais lenta e só uma arqueira atira por vez.
-const N = LOW ? 2 : 3, GATE = 14;
+const N = LOW ? 1 : 2, GATE = 14;
 const AIM_T = 1.7, BOLT_SPEED = 13, BOLT_DMG = 6, SHOT_GAP = 2.2;   // mira (s) · velocidade (m/s) · dano · intervalo entre arqueiras (s)
 let nextAim = 0;
 export const archers = [];
@@ -31,11 +31,10 @@ for (let i = 0; i < N; i++) {
   const arc = new THREE.Mesh(bowGeo, bowMat); arc.rotation.y = -Math.PI / 2; bow.add(arc);
   const glow = redGlow(0.4); glow.position.set(0, 0, 0.62); bow.add(glow);
   const eyes = [-1, 1].map((s) => {
-    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: eyeTex, color: new THREE.Color(4, 0.25, 0.18), blending: THREE.AdditiveBlending, depthWrite: false, fog: false, transparent: true }));
-    sp.scale.set(0.11, 0.075, 1); sp.position.set(s * 0.045, 1.71, 0.085); sp.renderOrder = 3; g.add(sp); return sp;
+    const sp = makeEye(s, 0.15); sp.position.set(s * 0.056, 1.71, 0.095); g.add(sp); return sp;
   });
   g.visible = false; scene.add(g);
-  archers.push({ g, mat, bow, glow, eyes, pos: new V3(), state: 'off', t: 0, cool: 0, aim: 0, seed: rand() * 100, side: rand() < 0.5 ? -1 : 1 });
+  archers.push({ yaw: 0, lean: 0.24, g, mat, bow, glow, eyes, pos: new V3(), state: 'off', t: 0, cool: 0, aim: 0, seed: rand() * 100, side: rand() < 0.5 ? -1 : 1 });
 }
 // flechas
 const bolts = Array.from({ length: 10 }, () => {
@@ -59,13 +58,13 @@ function kill(a) {
   const at = a.pos.clone(); at.y += 1;
   smokeBurst.emit(at, 60, 3.5, 1.2, 1.3); sparks.emit(at, 36, 6, 1.4, 0.5);
   FX.hitStop = 0.07; FX.shake = 0.12;
-  killReward(a.pos, 2);
+  killReward(a.pos, ALMAS.arqueira);
 }
 let lastWave = 0;
 export function updateArchers(dt, t, striking) {
   const active = prog.kills >= GATE || spawnsHere('arqueira');
   const pull = SPAWN.wave !== lastWave; lastWave = SPAWN.wave;
-  const safe = sheltered(), chest = player.pos.clone().add(new V3(0, 1.2, 0));
+  const safe = sheltered(), chest = player.pos.clone().add(new V3(0, player.crouch ? 0.65 : 1.2, 0));   // agachado, a flecha passa por cima
   for (const a of archers) {
     a.mat.uniforms.uTime.value = t;
     if (a.state === 'off') { if (active) spawn(a); else continue; }
@@ -75,7 +74,7 @@ export function updateArchers(dt, t, striking) {
     if (a.state === 'dying') {
       a.t += dt; const k = a.t / 0.55;
       a.mat.uniforms.uDis.value = Math.min(1, k * 1.2); a.eyes.forEach((s) => s.material.opacity = Math.max(0, 1 - k * 2.5));
-      if (k >= 1) { a.state = 'dead'; a.g.visible = false; a.t = 6 + rand() * 5; }
+      if (k >= 1) { a.state = 'dead'; a.g.visible = false; a.t = 12 + rand() * 6; }
     } else {
       if (d > 80) { spawn(a); continue; }
       const vel = new V3();
@@ -93,16 +92,17 @@ export function updateArchers(dt, t, striking) {
       } else { a.aim = 0; vel.set(Math.sin(t * 0.3 + a.seed), 0, Math.cos(t * 0.27 + a.seed)).multiplyScalar(0.6); }
       a.pos.addScaledVector(vel, dt);
       keepOutOfTemple(a.pos);
-      if (striking && bladeHits(a.pos.clone().setY(a.pos.y + 0.35), a.pos.clone().setY(a.pos.y + 1.8), 0.42)) { kill(a); continue; }
+      if (striking && bladeHits(...bodyAxis(a.pos, a.yaw, a.lean), 0.42)) { kill(a); continue; }
       if (inSweep(a.pos)) { kill(a); continue; }
-      a.g.rotation.y = Math.atan2(to.x, to.z);
+      a.yaw = Math.atan2(to.x, to.z);
+      a.lean = lerp(a.lean, a.aim > 0 ? 0.12 : 0.28 + Math.sin(t * 1.3 + a.seed) * 0.05, 1 - Math.exp(-dt * 4));
     }
     const ak = Math.min(1, a.aim / AIM_T);
     a.glow.material.opacity = a.aim > 0 ? Math.min(1, ak * 1.4) : 0;
     a.glow.scale.setScalar(0.25 + 0.6 * ak);
     a.bow.rotation.x = a.aim > 0 ? -0.15 : 0.5;
     a.pos.y = heightAt(a.pos.x, a.pos.z) + 0.05 + Math.sin(t * 2 + a.seed) * 0.06;
-    a.g.position.copy(a.pos);
+    ghostPose(a.g, a.pos, a.yaw, a.lean, Math.sin(t * 1.1 + a.seed) * 0.06);
   }
   // flechas: voam reto; rebatidas pela lâmina (ou aparadas), voltam para quem atirou
   for (const b of bolts) {
@@ -115,6 +115,7 @@ export function updateArchers(dt, t, striking) {
     b.tail.position.copy(b.pos).addScaledVector(dir, -0.35); b.tail2.position.copy(b.pos).addScaledVector(dir, -0.7); b.head.position.copy(b.pos);
     if (b.pos.y < heightAt(b.pos.x, b.pos.z)) { b.life = 0; smokeBurst.emit(b.pos, 6, 1, 0.5, 0.5); continue; }
     if (!b.back) {
+      if (inSanctuary(b.pos.x, b.pos.z)) { b.life = 0; smokeBurst.emit(b.pos, 8, 1, 0.5, 0.5); continue; }   // o solo sagrado desfaz a flecha
       const deflect = () => { b.back = true; b.life = 2; b.vel.copy(b.owner.pos).add(new V3(0, 1.2, 0)).sub(b.pos).normalize().multiplyScalar(30); sparks.emit(b.pos, 24, 5, 1, 0.4); FX.hitStop = 0.05; };
       if (striking && bladeHits(b.pos, b.pos.clone().addScaledVector(dir, -0.5), 0.45)) { deflect(); continue; }
       if (b.pos.distanceTo(chest) < 0.55) {

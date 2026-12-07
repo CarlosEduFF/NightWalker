@@ -5,14 +5,15 @@ import { scene } from '../core/renderer.js';
 import { heightAt } from '../world/terrain.js';
 import { FX, GAME, SKILL, player } from '../game/state.js';
 import { inSweep } from '../player/skills.js';
-import { eyeTex, smokeBurst, smokeTex, sparks } from '../fx/particles.js';
-import { prog } from '../game/souls.js';
+import { makeEye, smokeBurst, smokeTex, sparks } from '../fx/particles.js';
+import { ALMAS, prog } from '../game/souls.js';
 import { gainFragment } from '../game/phase.js';
 import { aviso, banner } from '../ui/overlays.js';
 import { openScroll } from '../ui/reader.js';
 import { FRAGMENT_SCROLLS } from '../places/scrolls.js';
 import { interactables } from '../systems/interaction.js';
-import { bladeHits, killReward, shadowGeo, shadowMaterial } from './shadows.js';
+import { keepOutOfTemple } from '../places/temple.js';
+import { bladeHits, bodyAxis, ghostPose, killReward, shadowGeo, shadowMaterial } from './shadows.js';
 
 // ---------------------------------------------------------------- a sombra ladra
 // Leva o último pedaço do verso. Foge quando o andarilho se aproxima e, perto demais, some numa nuvem
@@ -27,8 +28,7 @@ paper.position.set(0, 1.15, 0.38); g.add(paper);
 const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: smokeTex, color: new THREE.Color(2, 2, 2.1), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, fog: false }));
 glow.scale.setScalar(0.9); glow.position.copy(paper.position); g.add(glow);
 const eyes = [-1, 1].map((s) => {
-  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: eyeTex, color: new THREE.Color(4, 0.25, 0.18), blending: THREE.AdditiveBlending, depthWrite: false, fog: false, transparent: true }));
-  sp.scale.set(0.11, 0.075, 1); sp.position.set(s * 0.045, 1.71, 0.085); sp.renderOrder = 3; g.add(sp); return sp;
+  const sp = makeEye(s, 0.15); sp.position.set(s * 0.056, 1.71, 0.095); g.add(sp); return sp;
 });
 g.visible = THIEF.state === 'alive';
 
@@ -75,20 +75,22 @@ export function updateThief(dt, t, striking) {
   else if (d < 18) { sp = 7.5; THIEF.yaw = Math.atan2(-to.x, -to.z); }        // foge
   else { THIEF.yaw += Math.sin(t * 0.5) * dt; sp = 1; const hx = THIEF_HOME.x - THIEF.pos.x, hz = THIEF_HOME.z - THIEF.pos.z; if (Math.hypot(hx, hz) > 20) THIEF.yaw = Math.atan2(hx, hz); }
   THIEF.pos.x += Math.sin(THIEF.yaw) * sp * dt; THIEF.pos.z += Math.cos(THIEF.yaw) * sp * dt;
-  const hit = (striking && bladeHits(THIEF.pos.clone().setY(THIEF.pos.y + 0.3), THIEF.pos.clone().setY(THIEF.pos.y + 1.5), 0.45)) || inSweep(THIEF.pos);
+  keepOutOfTemple(THIEF.pos);
+  const yaw = sp > 2 ? THIEF.yaw : Math.atan2(to.x, to.z), lean = THIEF.tired > 0 ? 0.35 : sp > 2 ? 0.5 : 0.26;
+  const hit = (striking && bladeHits(...bodyAxis(THIEF.pos, yaw, lean, 0.35, 1.7).map((p) => p.setY(THIEF.pos.y + (p.y - THIEF.pos.y) * g.scale.y)), 0.45)) || inSweep(THIEF.pos);
   if (hit) {
     THIEF.state = 'dying'; THIEF.t = 0;
     const c = THIEF.pos.clone().add(new V3(0, 1, 0));
     smokeBurst.emit(c, 80, 4, 1.4, 1.4); sparks.emit(c, 40, 6, 1.4, 0.5); FX.hitStop = 0.1; FX.shake = 0.15;
     paper.visible = glow.visible = false;
-    killReward(THIEF.pos, 6, 2);
+    killReward(THIEF.pos, ALMAS.ladra, 2);
     dropFragment(new V3(THIEF.pos.x, heightAt(THIEF.pos.x, THIEF.pos.z), THIEF.pos.z));
     return;
   }
   THIEF.pos.y = heightAt(THIEF.pos.x, THIEF.pos.z);
   const tired = Math.max(0, THIEF.tired) > 0 ? 1 : 0;
-  g.position.set(THIEF.pos.x, THIEF.pos.y + 0.05 + Math.sin(t * 2.5) * 0.05 - 0.35 * tired, THIEF.pos.z);
-  g.rotation.set(0.35 * tired, sp > 2 ? THIEF.yaw : Math.atan2(to.x, to.z), 0);
+  ghostPose(g, THIEF.pos, yaw, lean, Math.sin(t * 1.4) * 0.07);
+  g.position.y += 0.05 + Math.sin(t * 2.5) * 0.05 - 0.35 * tired;
   paper.rotation.y = Math.sin(t * 3) * 0.3;
   glow.material.opacity = 0.6 + 0.3 * Math.sin(t * 4);
 }

@@ -8,16 +8,17 @@ import { FX, GAME, HURT, SPAWN, WORLD, player, SHIELD, spawnsHere } from '../gam
 import { B } from '../player/character.js';
 import { BLADE } from '../player/combat.js';
 import { inSweep } from '../player/skills.js';
-import { eyeTex, smokeBurst, smokeTex, sparks } from '../fx/particles.js';
+import { dominioGain } from '../player/dominio.js';
+import { makeEye, smokeBurst, smokeTex, sparks } from '../fx/particles.js';
 import { damage } from '../game/health.js';
-import { prog, saveProg, spawnSoul } from '../game/souls.js';
+import { ALMAS, prog, saveProg, spawnSoul } from '../game/souls.js';
 import { aviso } from '../ui/overlays.js';
-import { inTempleRect, keepOutOfTemple } from '../places/temple.js';
+import { inSanctuary, keepOutOfTemple } from '../places/temple.js';
 
 // lugares onde as sombras não alcançam o andarilho: templo, caverna, escada do céu
-export const sheltered = () => inTempleRect(player.pos.x, player.pos.z, 1.5) || WORLD.cave || WORLD.sky > 0.15;
+export const sheltered = () => inSanctuary(player.pos.x, player.pos.z) || WORLD.cave || WORLD.sky > 0.15 || WORLD.ocean;
 // ondas das lanternas: no máximo estas criaturas de cada tipo em volta da lanterna ao mesmo tempo
-export const WAVE_CAP = { sombra: 3, rastejante: 1, arqueira: 1 };
+export const WAVE_CAP = { sombra: 2, rastejante: 1, arqueira: 1 };
 export const nearWave = (list) => (SPAWN.center ? list.filter((o) => o.state === 'alive' && o.pos.distanceTo(SPAWN.center) < 20).length : 0);
 export const waveFull = (kind, list) => nearWave(list) >= (WAVE_CAP[kind] ?? 2);
 // ponto de nascimento: longe do andarilho, ou perto da lanterna durante uma onda (se ainda couber)
@@ -26,10 +27,24 @@ export function spawnPoint(kind, near, far, list = []) {
   const c = wave ? SPAWN.center : player.pos;
   const [d0, d1] = wave ? [8, 14] : [near, far];
   const a = rand() * Math.PI * 2, d = d0 + rand() * (d1 - d0);
-  return new THREE.Vector3(c.x + Math.cos(a) * d, 0, c.z + Math.sin(a) * d);
+  const p = new THREE.Vector3(c.x + Math.cos(a) * d, 0, c.z + Math.sin(a) * d);
+  keepOutOfTemple(p);
+  return p;
+}
+// postura de fantasma: o corpo se curva para a frente girando pela cintura, com a cauda ficando para trás
+const WAIST = 1.0;
+export function ghostPose(g, pos, yaw, lean, sway = 0) {
+  const k = g.scale.y * WAIST, back = Math.sin(lean) * k;
+  g.rotation.set(lean, yaw, sway, 'YXZ');
+  g.position.set(pos.x - Math.sin(yaw) * back, pos.y + (1 - Math.cos(lean)) * k, pos.z - Math.cos(yaw) * back);
+}
+// eixo do corpo inclinado (de y0 a y1), para o corte acertar onde a sombra aparece
+export function bodyAxis(pos, yaw, lean, y0 = 0.35, y1 = 1.8) {
+  return [y0, y1].map((y) => { const f = Math.sin(lean) * (y - WAIST); return new THREE.Vector3(pos.x + Math.sin(yaw) * f, pos.y + y, pos.z + Math.cos(yaw) * f); });
 }
 // recompensa de uma morte: almas, contagem das flores e as falas do campo
-export function killReward(pos, souls = 1, kills = 1) {
+export function killReward(pos, souls = ALMAS.sombra, kills = 1) {
+  dominioGain(kills);
   prog.kills += kills; saveProg();
   const fala = { 10: 'As flores começam a sangrar…', 30: 'O campo inteiro está tingido de vermelho', 60: 'Cada flor carrega uma sombra que você cortou' }[prog.kills];
   if (fala) aviso(fala, 3500);
@@ -43,14 +58,19 @@ export const shadowGeo = (() => {
     [0.18, 0.95], [0.21, 0.65], [0.28, 0.32], [0.34, 0.08], [0.2, 0.0]].map(([r, y]) => new THREE.Vector2(r, y));
   const g = new THREE.LatheGeometry(pr, 28); g.scale(1, 1, 0.62); return g;
 })();
-// Braço longo e fino que sai do ombro em +Z, com quatro garras na ponta
+// Braço longo e fino que sai do ombro em +Z: uma massa de ombro que entra no tronco (para o braço não parecer solto),
+// braço, cotovelo, antebraço levemente caído e quatro garras na ponta
 export const armGeo = (() => {
   const parts = [];
-  const a = new THREE.CylinderGeometry(0.022, 0.065, 0.62, 8, 5); a.rotateX(Math.PI / 2); a.translate(0, 0, 0.31); parts.push(a);
-  const wrist = new THREE.SphereGeometry(0.04, 8, 6); wrist.scale(1.3, 0.7, 1.2); wrist.translate(0, 0, 0.63); parts.push(wrist);
+  const ombro = new THREE.SphereGeometry(0.11, 10, 8); ombro.scale(1.15, 1, 1.25); ombro.translate(0, 0, 0.03); parts.push(ombro);
+  const up = new THREE.CylinderGeometry(0.052, 0.09, 0.34, 8, 4); up.rotateX(Math.PI / 2); up.translate(0, 0, 0.19); parts.push(up);
+  const cot = new THREE.SphereGeometry(0.056, 8, 6); cot.translate(0, 0, 0.36); parts.push(cot);
+  const DROOP = 0.32, FL = 0.34, ex = 0.36, ez = ex + FL * Math.cos(DROOP), ey = -FL * Math.sin(DROOP);   // ponta do antebraço
+  const fa = new THREE.CylinderGeometry(0.022, 0.052, FL, 8, 4); fa.rotateX(Math.PI / 2); fa.translate(0, 0, FL / 2); fa.rotateX(DROOP); fa.translate(0, 0, ex); parts.push(fa);
+  const wrist = new THREE.SphereGeometry(0.04, 8, 6); wrist.scale(1.3, 0.8, 1.2); wrist.translate(0, ey, ez); parts.push(wrist);
   for (let i = 0; i < 4; i++) {
     const f = new THREE.ConeGeometry(0.011, 0.2, 5); f.rotateX(Math.PI / 2); f.translate(0, 0, 0.1);
-    f.rotateX(0.35 + (i === 0 ? -0.5 : 0)); f.rotateY((i - 1.5) * 0.32); f.translate((i - 1.5) * 0.02, 0, 0.65);
+    f.rotateX(0.2 + (i === 0 ? -0.5 : 0)); f.rotateY((i - 1.5) * 0.32); f.translate((i - 1.5) * 0.02, ey, ez + 0.02);
     parts.push(f);
   }
   return mergeGeoms(parts);
@@ -94,7 +114,8 @@ export function shadowMaterial(seed, arm) {
   });
 }
 export const enemies = [];
-export const ENEMY_N = LOW ? 8 : 14;
+export const APROXIMA = 1.9, BOTE = 7;   // m/s: andar até o andarilho · velocidade do bote
+export const ENEMY_N = LOW ? 4 : 7;   // sombras soltas pelo mundo ao mesmo tempo
 export function spawnAt(e) {
   e.pos.copy(params.has('perto') ? spawnPoint('sombra', 2.5, 6.5) : spawnPoint('sombra', 16, 42, enemies));   // ?perto: teste
   e.state = 'alive'; e.t = 0; e.lunge = 0; e.grab = 0; e.reach = 0; e.cool = 1 + rand() * 2;
@@ -107,13 +128,12 @@ for (let i = 0; i < ENEMY_N; i++) {
   const mat = shadowMaterial(seed, false), armMat = shadowMaterial(seed + 0.3, true);
   const body = new THREE.Mesh(shadowGeo, mat); body.renderOrder = 2; group.add(body);
   const arms = [-1, 1].map((s) => {
-    const pivot = new THREE.Group(); pivot.position.set(s * 0.24, 1.42, 0.02);
+    const pivot = new THREE.Group(); pivot.position.set(s * 0.17, 1.42, 0.02);
     const m = new THREE.Mesh(armGeo, armMat); m.renderOrder = 2; pivot.add(m); group.add(pivot);
     return pivot;
   });
   const eyes = [-1, 1].map((s) => {
-    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: eyeTex, color: new THREE.Color(4, 0.25, 0.18), blending: THREE.AdditiveBlending, depthWrite: false, fog: false, transparent: true }));
-    sp.scale.set(0.11, 0.075, 1); sp.position.set(s * 0.045, 1.71, 0.085); sp.renderOrder = 3; group.add(sp); return sp;
+    const sp = makeEye(s, 0.15); sp.position.set(s * 0.056, 1.71, 0.095); group.add(sp); return sp;
   });
   const SN = 26, spos = new Float32Array(SN * 3), sgeo = new THREE.BufferGeometry();
   sgeo.setAttribute('position', new THREE.BufferAttribute(spos, 3));
@@ -121,7 +141,7 @@ for (let i = 0; i < ENEMY_N; i++) {
   smoke.frustumCulled = false; group.add(smoke);
   const sseed = Array.from({ length: SN }, () => [rand() * 6.28, rand(), 0.15 + rand() * 0.25, 0.4 + rand()]);
   scene.add(group);
-  const e = { group, mats: [mat, armMat], arms, eyes, sgeo, spos, sseed, seed: rand() * 100, pos: new THREE.Vector3(), orbit: rand() < 0.5 ? -1 : 1, state: 'alive', t: 0, lunge: 0, grab: 0, reach: 0, cool: 0 };
+  const e = { group, mats: [mat, armMat], arms, eyes, sgeo, spos, sseed, seed: rand() * 100, pos: new THREE.Vector3(), orbit: rand() < 0.5 ? -1 : 1, yaw: 0, lean: 0.3, state: 'alive', t: 0, lunge: 0, grab: 0, reach: 0, cool: 0 };
   spawnAt(e);
   enemies.push(e);
 }
@@ -174,6 +194,7 @@ export function updateEnemies(dt, t, striking) {
   const safe = sheltered();
   for (const e of enemies) {
     e.mats.forEach(m => m.uniforms.uTime.value = t);
+    if (safe) { e.grab = 0; e.lunge = 0; }                       // no solo sagrado o agarrão se solta
     if (e.state === 'dead') { e.t -= dt; if (e.t <= 0) spawnAt(e); continue; }
     const to = new THREE.Vector3(player.pos.x - e.pos.x, 0, player.pos.z - e.pos.z), d = to.length();
     to.divideScalar(d || 1);
@@ -183,7 +204,7 @@ export function updateEnemies(dt, t, striking) {
       e.mats.forEach(m => m.uniforms.uDis.value = Math.min(1, k * 1.2));
       e.group.scale.multiplyScalar(1 + dt * 0.6);
       e.eyes.forEach(s => s.material.opacity = Math.max(0, 1 - k * 2.5));
-      if (k >= 1) { e.state = 'dead'; e.group.visible = false; e.t = (SPAWN.center ? 6 : 2.5) + rand() * 3; }   // na onda, demoram mais a voltar
+      if (k >= 1) { e.state = 'dead'; e.group.visible = false; e.t = (SPAWN.center ? 9 : 7) + rand() * 6; }   // na onda, demoram mais a voltar
     } else {
       if (d > 70) { spawnAt(e); continue; }
       const vel = new THREE.Vector3();
@@ -196,13 +217,13 @@ export function updateEnemies(dt, t, striking) {
         if (e.grab <= 0 || airborne || GAME.dead) { e.grab = 0; e.cool = 2 + rand() * 2; e.pos.addScaledVector(to, -1.4); }
       } else if (d < 30 && !GAME.dead && GAME.mode === 'play' && !safe) {
         e.cool -= dt;
-        if (e.lunge > 0) { e.lunge -= dt; vel.copy(to).multiplyScalar(9); }
+        if (e.lunge > 0) { e.lunge -= dt; vel.copy(to).multiplyScalar(BOTE); }
         else {
           // aproxima e circula a ~1.7 m (ao alcance da lâmina), depois avança para agarrar
           const ang = Math.atan2(-to.x, -to.z) + e.orbit * 0.7;
           const goal = new THREE.Vector3(player.pos.x + Math.sin(ang) * 1.7, 0, player.pos.z + Math.cos(ang) * 1.7);
           vel.copy(goal).sub(e.pos).setY(0);
-          const L = vel.length(); vel.multiplyScalar(Math.min(2.6, L * 2) / (L || 1));
+          const L = vel.length(); vel.multiplyScalar(Math.min(APROXIMA, L * 2) / (L || 1));
           if (e.cool < 0 && d < 2.6) { e.lunge = 0.3; e.cool = 2.2 + rand() * 2.5; }
         }
         if (e.lunge > 0 && d < 0.9 && !airborne && holding < 2) {
@@ -219,9 +240,12 @@ export function updateEnemies(dt, t, striking) {
       }
       e.pos.addScaledVector(vel, dt);
       keepOutOfTemple(e.pos);
-      if (striking && bladeHits(new THREE.Vector3(e.pos.x, e.pos.y + 0.35, e.pos.z), new THREE.Vector3(e.pos.x, e.pos.y + 1.8, e.pos.z), 0.42)) { hitEnemy(e); continue; }
+      if (striking && bladeHits(...bodyAxis(e.pos, e.yaw, e.lean), 0.42)) { hitEnemy(e); continue; }
       if (inSweep(e.pos)) { hitEnemy(e); continue; }
-      e.group.rotation.y = Math.atan2(to.x, to.z);
+      e.yaw = Math.atan2(to.x, to.z);
+      const lean = e.grab > 0 || e.lunge > 0 ? 0.62 : 0.28 + Math.min(1, vel.length() / APROXIMA) * 0.16 + Math.sin(t * 1.3 + e.seed) * 0.05;
+      e.lean = lerp(e.lean, lean, 1 - Math.exp(-dt * 5));
+      e.eyes.forEach(s => s.scale.setScalar(e.grab > 0 || e.lunge > 0 ? 0.21 : 0.15 + Math.max(0, Math.sin(t * 9 + e.seed * 3)) * 0.012));   // os olhos se abrem no bote
     }
     // braços: pendem e ondulam de longe; esticam e apontam para o peito do andarilho quando perto
     const want = e.grab > 0 || e.lunge > 0 ? 1 : d < 4 ? 0.75 : 0.12;
@@ -229,12 +253,12 @@ export function updateEnemies(dt, t, striking) {
     const pitchToChest = Math.atan2((e.pos.y + 1.42) - (player.pos.y + 1.2), Math.max(0.3, d));
     e.arms.forEach((arm, i) => {
       const s = i ? 1 : -1, wob = Math.sin(t * 3 + e.seed + i * 2) * 0.12;
-      arm.rotation.set(lerp(1.35 + wob, pitchToChest + wob * 0.4 + (e.grab > 0 ? Math.sin(t * 12 + i) * 0.08 : 0), e.reach),
+      arm.rotation.set(lerp(1.35 + wob, pitchToChest + wob * 0.4 + (e.grab > 0 ? Math.sin(t * 12 + i) * 0.08 : 0), e.reach) - e.lean,
         lerp(s * 0.25, -s * 0.22, e.reach), s * 0.1);
       arm.scale.set(1, 1, 1 + 0.35 * e.reach + (e.lunge > 0 || e.grab > 0 ? 0.3 : 0));
     });
     e.pos.y = heightAt(e.pos.x, e.pos.z) + 0.05 + Math.sin(t * 2 + e.seed) * 0.06;
-    e.group.position.copy(e.pos);
+    ghostPose(e.group, e.pos, e.yaw, e.lean, Math.sin(t * 1.1 + e.seed) * 0.07);
     for (let i = 0; i < e.sseed.length; i++) {
       const [a0, h0, r0, sp] = e.sseed[i], hh = (h0 + t * 0.12 * sp) % 1, a = a0 + t * sp * 0.6;
       e.spos[i * 3] = Math.cos(a) * (r0 + hh * 0.15); e.spos[i * 3 + 1] = hh * 1.9; e.spos[i * 3 + 2] = Math.sin(a) * (r0 + hh * 0.15) * 0.7;

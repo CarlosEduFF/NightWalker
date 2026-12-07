@@ -1,8 +1,9 @@
 import * as THREE from 'three';
+import { preco } from '../core/params.js';
 import { V3 } from '../core/math.js';
 import { canvasTex } from '../core/textures.js';
 import { scene } from '../core/renderer.js';
-import { FX, SHIELD, player } from '../game/state.js';
+import { FX, SHIELD, SKILL, player } from '../game/state.js';
 import { B } from './character.js';
 import { sparks } from '../fx/particles.js';
 import { prog, saveProg } from '../game/souls.js';
@@ -16,7 +17,7 @@ import { interactables } from '../systems/interaction.js';
 export const TERCO_MAX_LV = 4;
 export const tercoHits = () => 2 + prog.terco.res;                               // golpes que o escudo aguenta
 export const tercoRecharge = () => Math.max(6, 18 - 3 * prog.terco.rec);         // segundos para recarregar
-export const tercoCost = (kind) => (kind === 'rec' ? 15 : 20) * Math.pow(2, prog.terco[kind]);
+export const tercoCost = (kind) => preco((kind === 'rec' ? 15 : 20) * Math.pow(2, prog.terco[kind]));
 
 SHIELD.owned = !!prog.items.terco;
 export function upgradeTerco(kind) {
@@ -114,6 +115,8 @@ export function updateRosary(dt, t) {
     const c = player.pos.clone().add(new V3(0, 1.1, 0));
     for (let i = 0; i < 3; i++) sparks.emit(c, 14, 4 + i, 1.2, 0.5);
     FX.shake = Math.max(FX.shake, 0.2); aviso('O escudo se partiu');
+    // círculo de bênção: o escudo partido solta uma onda em volta
+    if (SKILL.unlocked.circulo) { SKILL.sweep = { origin: player.pos.clone(), dir: new V3(Math.sin(player.yaw), 0, Math.cos(player.yaw)), r: 3.4, full: true, wait: 0, fire: false }; for (let i = 0; i < 2; i++) sparks.emit(c, 30, 7 + i * 2, 1.4, 0.6); }
   }
   SHIELD.flash = Math.max(0, SHIELD.flash - dt * 2.5);
   // visual do escudo

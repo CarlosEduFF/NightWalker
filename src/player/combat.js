@@ -117,54 +117,90 @@ export const HEAVY = (() => {
     E: swordPose(new V3(0.0, 0.84, 0.44), dE, fio(a2, dE)),        // termina baixo, à frente
   };
 })();
+// Corte rasteiro (agachado): meia-lua rente ao chão, da direita para a esquerda
+export const LOWCUT = (() => {
+  const P = (pos, d) => { const v = new V3(...d).normalize(); return swordPose(new V3(...pos), v, new V3(v.z, 0, -v.x)); };
+  return { W: P([-0.42, 0.62, 0.12], [-0.75, -0.25, -0.6]), M: P([0.0, 0.42, 0.5], [0, -0.3, 1]), E: P([0.45, 0.5, 0.24], [0.85, -0.25, 0.45]) };
+})();
+// Fincar / mergulho: ergue a lâmina com a ponta para cima e crava no chão à frente
+export const PLANT = (() => {
+  const P = (pos, d) => swordPose(new V3(...pos), new V3(...d).normalize(), new V3(0, 0, 1));
+  return { W: P([0, 1.62, 0.3], [0, 0.9, 0.42]), M: P([0, 1.2, 0.5], [0, -0.55, 0.83]), E: P([0, 0.8, 0.5], [0, -0.98, 0.18]) };
+})();
 export const HEAVY_R = 2.8, HEAVY_COOL = 0.5;
-// ATK.t corre no "tempo do golpe rápido"; no pesado ele anda mais devagar na preparação e na volta
-export const ATK = { active: false, t: 0, kind: 1, queued: false, keys: KESA, from: null, heavy: false, hit: false, cool: 0 };
+// Estilos de golpe: light (rápido, alterna kesa/yoko), fin (terceiro corte), heavy (kiriotoshi), low (rasteiro),
+// plant (fincar) e plunge (mergulho). ATK.t corre no "tempo do golpe rápido"; cada estilo tem o seu ritmo.
+export const ATK = { active: false, t: 0, kind: 1, queued: false, keys: KESA, from: null, heavy: false, hit: false, cool: 0, style: 'light', chain: 0 };
 export const TW = 0.085, TM = 0.125, TE = 0.165, TH = 0.22, ATK_DUR = 0.42;   // preparação, meio, fim do corte, segura, volta
+const RATE = {
+  light: () => 1,
+  fin: (t) => (t < TW ? 0.55 : t < TH ? 0.9 : 0.6),
+  heavy: (t) => (t < TW ? 0.25 : t < TH ? 0.9 : 0.45),
+  low: (t) => (t < TW ? 0.7 : t < TH ? 1 : 0.6),
+  plant: (t) => (t < TW ? 0.3 : t < TE ? 0.9 : t < TH ? 0.1 : 0.4),   // fica cravada um instante
+  plunge: (t) => (t < TM ? 1.4 : player.air ? 0 : t < TH ? 1 : 0.5),  // segura a lâmina apontada até tocar o chão
+};
+const KEYS = { heavy: HEAVY, low: LOWCUT, plant: PLANT, plunge: PLANT, fin: KESA };
 // Guarda atual: chudan parado/andando; correndo, a espada vai para trás numa mão só (estilo ninja)
 export const RUN_HOLD = swordPose(new V3(-0.32, 0.92, -0.35), new V3(-0.15, 0.2, -1), new V3(0, -1, 0));
 export let GUARD = CHUDAN.clone();
 export function setGuard(m) { GUARD = m; }
 // segmentos da lâmina no quadro anterior (o teste de corte acompanha o arco)
 export const BLADE = { prev: null };
-export function attack() {
+// pede um golpe: com a katana guardada, saca rápido e guarda o pedido; no meio de outro golpe, emenda
+export function request(style = 'light') {
   if (GAME.dead) return;
-  if (DRAW.state === 'sheathed') { DRAW.fast = true; toggleDraw(); ATK.queued = true; return; }   // saque rápido + corte (iai)
-  if (DRAW.state !== 'drawn') { ATK.queued = true; return; }
-  if (ATK.active) { ATK.queued = true; return; }                                    // guarda o próximo golpe
-  startAttack(null);
+  if (DRAW.state === 'sheathed') { DRAW.fast = true; toggleDraw(); ATK.queued = style; return; }
+  if (DRAW.state !== 'drawn' || ATK.active || (style !== 'light' && ATK.cool > 0)) { ATK.queued = style; return; }
+  startAttack(null, style);
 }
-export function heavyAttack() {
-  if (GAME.dead) return;
-  if (DRAW.state === 'sheathed') { DRAW.fast = true; toggleDraw(); ATK.queued = 'heavy'; return; }
-  if (DRAW.state !== 'drawn' || ATK.active || ATK.cool > 0) { ATK.queued = 'heavy'; return; }
-  startAttack(null, true);
+export const attack = () => request('light');
+export const heavyAttack = () => request('heavy');
+export function startAttack(from, style = 'light') {
+  ATK.active = true; ATK.t = 0; ATK.from = from; ATK.hit = false; BLADE.prev = null;
+  if (style === 'light') {
+    ATK.chain = from && ATK.style === 'light' ? ATK.chain + 1 : 0;   // golpes emendados
+    if (ATK.chain >= 2 && SKILL.unlocked.combo3) { style = 'fin'; ATK.chain = -1; }
+  } else ATK.chain = 0;
+  ATK.style = style; ATK.heavy = style !== 'light' && style !== 'fin';
+  if (style === 'light') { ATK.kind ^= 1; ATK.keys = ATK.kind ? YOKO : KESA; } else ATK.keys = KEYS[style];
 }
-export function startAttack(from, heavy = false) {
-  ATK.active = true; ATK.t = 0; ATK.from = from; ATK.heavy = heavy; ATK.hit = false; BLADE.prev = null;
-  if (heavy) ATK.keys = HEAVY; else { ATK.kind ^= 1; ATK.keys = ATK.kind ? YOKO : KESA; }
+// impactos: cada estilo solta a sua onda (SKILL.sweep), tremor e faíscas
+const fwd = () => new V3(Math.sin(player.yaw), 0, Math.cos(player.yaw));
+function burst(at, n, big) {
+  sparks.emit(at.clone().setY(at.y + 0.15), n, big ? 7 : 5, 1.2, 0.45);
+  smokeBurst.emit(at.clone().setY(at.y + 0.3), Math.round(n * 0.8), big ? 3.2 : 2.4, 0.8, 0.9);
 }
-// a lâmina do pesado bate no chão: tremor, faíscas e a onda à frente
 function heavyImpact() {
-  const dir = new V3(Math.sin(player.yaw), 0, Math.cos(player.yaw));
-  const at = player.pos.clone().addScaledVector(dir, 1.3);
+  const dir = fwd();
   SKILL.sweep = { origin: player.pos.clone(), dir, r: HEAVY_R, wait: 0, fire: false, k: 0.5 };
   FX.shake = Math.max(FX.shake, 0.26); FX.hitStop = Math.max(FX.hitStop, 0.06);
-  sparks.emit(at.clone().setY(at.y + 0.15), 34, 6, 1.2, 0.45);
-  smokeBurst.emit(at.clone().setY(at.y + 0.3), 26, 2.6, 0.8, 0.9);
+  burst(player.pos.clone().addScaledVector(dir, 1.3), 34, false);
 }
+const IMPACT = {
+  heavy: heavyImpact,
+  fin: () => { const dir = fwd(); SKILL.sweep = { origin: player.pos.clone(), dir, r: 2.6, cos: -0.1, wait: 0, fire: false, k: 0.48 }; FX.shake = Math.max(FX.shake, 0.15); sparks.emit(player.pos.clone().addScaledVector(dir, 1.2).setY(player.pos.y + 1), 26, 5, 1.2, 0.4); },
+  low: () => { const dir = fwd(); SKILL.sweep = { origin: player.pos.clone(), dir, r: 2.3, cos: -0.35, y: 0.3, wait: 0, fire: false, k: 0.42 }; FX.shake = Math.max(FX.shake, 0.1); smokeBurst.emit(player.pos.clone().addScaledVector(dir, 1).setY(player.pos.y + 0.2), 16, 2, 0.6, 0.7); },
+  plant: () => { SKILL.sweep = { origin: player.pos.clone(), dir: fwd(), r: 3.6, full: true, wait: 0, fire: false }; FX.shake = Math.max(FX.shake, 0.32); FX.hitStop = Math.max(FX.hitStop, 0.08); burst(player.pos.clone().addScaledVector(fwd(), 0.6), 50, true); },
+  plunge: () => { SKILL.sweep = { origin: player.pos.clone(), dir: fwd(), r: 3.0, full: true, wait: 0, fire: false }; FX.shake = Math.max(FX.shake, 0.36); FX.hitStop = Math.max(FX.hitStop, 0.08); burst(player.pos.clone(), 56, true); },
+};
+const COOL = { heavy: HEAVY_COOL, plant: 0.8, plunge: 0.6 };
 export const FREEZE_A = params.has('A') ? +params.get('A') : null;   // teste: congela o golpe num instante (?A=0.12&k=1)
 export function stepAttack(dt) {
   if (FREEZE_A !== null) { ATK.active = true; ATK.t = FREEZE_A; ATK.keys = params.get('k') === '1' ? YOKO : KESA; return; }
   ATK.cool = Math.max(0, ATK.cool - dt);
-  const next = () => { const h = ATK.queued === 'heavy'; if (h && (ATK.cool > 0 || (ATK.active && ATK.heavy))) return false;   // pesado não emenda em pesado
-    ATK.queued = false; return h ? 'heavy' : 'light'; };
-  if (!ATK.active) { if (ATK.queued && DRAW.state === 'drawn') { const n = next(); if (n) startAttack(null, n === 'heavy'); } return; }
-  ATK.t += dt * (!ATK.heavy ? 1 : ATK.t < TW ? 0.25 : ATK.t < TH ? 0.9 : 0.45);
-  if (ATK.heavy && !ATK.hit && ATK.t >= TE) { ATK.hit = true; heavyImpact(); }
+  const next = () => {
+    const st = ATK.queued === true ? 'light' : ATK.queued;
+    if (st !== 'light' && (ATK.cool > 0 || (ATK.active && ATK.heavy))) return false;   // pesados não emendam em pesados
+    ATK.queued = false; return st;
+  };
+  if (!ATK.active) { if (ATK.queued && DRAW.state === 'drawn') { const n = next(); if (n) startAttack(null, n); } return; }
+  ATK.t += dt * RATE[ATK.style](ATK.t);
+  const at = ATK.style === 'plunge' ? (ATK.t >= TM && !player.air) : ATK.t >= TE;
+  if (!ATK.hit && at && IMPACT[ATK.style]) { ATK.hit = true; IMPACT[ATK.style](); }
   // emenda: o próximo golpe começa direto de onde o anterior terminou, sem voltar à guarda
-  if (ATK.queued && ATK.t >= TH) { const n = next(); if (n) { startAttack(attackPose(), n === 'heavy'); return; } }
-  if (ATK.t >= ATK_DUR) { if (ATK.heavy) ATK.cool = HEAVY_COOL; ATK.active = false; }
+  if (ATK.queued && ATK.t >= TH) { const n = next(); if (n) { startAttack(attackPose(), n); return; } }
+  if (ATK.t >= ATK_DUR) { ATK.cool = Math.max(ATK.cool, COOL[ATK.style] || 0); ATK.active = false; }
 }
 export function attackPose() {
   const t = ATK.t, K = ATK.keys, from = ATK.from || GUARD;
@@ -180,8 +216,14 @@ export function attackBody() {
   const t = ATK.t;
   const wind = smooth(0, TW, t) * (1 - smooth(TW, TM + 0.03, t));
   const hit = smooth(TW, TE, t) * (1 - smooth(TH, ATK_DUR, t)), cut = t > TW - 0.02 && t < TE + 0.04;
-  if (ATK.heavy) return { turn: -0.08 * wind + 0.1 * hit, lean: -0.1 * wind + 0.26 * hit, crouch: -0.1 * hit, lunge: cut ? 6 : 0 };   // inclina para trás e desce o corpo no corte
-  return { turn: -0.3 * wind + 0.35 * hit, lean: 0.12 * hit, crouch: -0.045 * hit, lunge: cut ? 4.5 : 0 };
+  switch (ATK.style) {
+    case 'heavy': return { turn: -0.08 * wind + 0.1 * hit, lean: -0.1 * wind + 0.26 * hit, crouch: -0.1 * hit, lunge: cut ? 6 : 0 };   // inclina para trás e desce o corpo
+    case 'fin': return { turn: -0.45 * wind + 0.55 * hit, lean: 0.16 * hit, crouch: -0.07 * hit, lunge: cut ? 5.5 : 0 };
+    case 'low': return { turn: -0.25 * wind + 0.3 * hit, lean: 0.3 * Math.max(wind, hit), crouch: -0.12 * Math.max(wind, hit), lunge: cut ? 3 : 0 };
+    case 'plant': return { turn: 0, lean: -0.12 * wind + 0.4 * hit, crouch: -0.3 * hit, lunge: 0 };
+    case 'plunge': return { turn: 0, lean: 0.3 * Math.max(wind, hit), crouch: -0.25 * hit, lunge: 0 };
+    default: return { turn: -0.3 * wind + 0.35 * hit, lean: 0.12 * hit, crouch: -0.045 * hit, lunge: cut ? 4.5 : 0 };
+  }
 }
 // Rastro de luz da lâmina durante o corte
 export const trail = (() => {

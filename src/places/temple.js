@@ -34,13 +34,14 @@ export function groundAt(x, z, y) {
   if (y !== undefined) for (const f of groundLayers) { const s = f(x, z); if (s !== null && s > h && s <= y + 0.55) h = s; }
   return h;
 }
-// santuário: as sombras não entram no templo
+// solo sagrado: o monge reza no salão, então nenhuma sombra chega perto do templo
+export const SANCTUARY = { x: T0.x, z: T0.z + 2, r: 17 };
+export const inSanctuary = (x, z, m = 0) => Math.hypot(x - SANCTUARY.x, z - SANCTUARY.z) < SANCTUARY.r + m;
 export function keepOutOfTemple(p) {
-  const lx = p.x - T0.x, lz = p.z - T0.z;
-  if (!(Math.abs(lx) < 12 && lz > -9 && lz < 11)) return;
-  const dx = 12 - Math.abs(lx), dzF = 11 - lz, dzB = lz + 9;
-  const m = Math.min(dx, dzF, dzB);
-  if (m === dx) p.x = T0.x + Math.sign(lx || 1) * 12; else if (m === dzF) p.z = T0.z + 11; else p.z = T0.z - 9;
+  const dx = p.x - SANCTUARY.x, dz = p.z - SANCTUARY.z, d = Math.hypot(dx, dz);
+  if (d >= SANCTUARY.r) return;
+  const k = SANCTUARY.r / (d || 1);
+  p.x = SANCTUARY.x + (d ? dx * k : 0); p.z = SANCTUARY.z + (d ? dz * k : SANCTUARY.r);
 }
 
 // ---- texturas

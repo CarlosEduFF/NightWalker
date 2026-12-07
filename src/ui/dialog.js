@@ -14,7 +14,7 @@ function show() {
   const t = el.querySelector('.texto');
   t.textContent = lines[i];
   t.classList.remove('in'); void t.offsetWidth; t.classList.add('in');
-  el.querySelector('.dica').textContent = i < lines.length - 1 ? 'E · continuar' : 'E · fechar';
+  el.querySelector('.dica').innerHTML = `<span class="k-tec">E</span><span class="k-pad">✕</span> · ${i < lines.length - 1 ? 'continuar' : 'fechar'}`;
 }
 export function nextLine() {
   if (++i < lines.length) { show(); return; }

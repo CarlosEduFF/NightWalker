@@ -52,12 +52,15 @@ body.em-menu #bussola { opacity: 0; }
           opacity: 0; transition: opacity .25s; pointer-events: none; text-shadow: 0 1px 4px #000; display: flex; gap: 10px; align-items: center; z-index: 6; }
 #prompt.on { opacity: 1; }
 #prompt kbd { border: 1px solid #aaa; border-radius: 3px; padding: 0 8px; font-family: inherit; }
-#aviso { position: fixed; left: 50%; top: 22vh; transform: translateX(-50%); color: #ddd; font: italic 24px 'Cormorant Garamond', Georgia, serif; letter-spacing: .1em;
-         opacity: 0; transition: opacity .6s; pointer-events: none; text-shadow: 0 2px 8px #000; z-index: 6; white-space: nowrap; }
+#aviso { position: fixed; left: 50%; top: 20vh; transform: translateX(-50%); color: #f0eee8; font: italic 26px/1.35 'Cormorant Garamond', Georgia, serif; letter-spacing: .06em;
+         opacity: 0; transition: opacity .5s; pointer-events: none; text-shadow: 0 1px 2px #000, 0 0 14px #000; z-index: 6; text-align: center;
+         max-width: min(860px, 90vw); padding: 10px 46px; background: linear-gradient(90deg, transparent, rgba(0,0,0,.62) 18%, rgba(0,0,0,.62) 82%, transparent); }
 #aviso.on { opacity: 1; }
 #banner { position: fixed; inset: 0; display: grid; place-items: center; text-align: center; color: #eee; font: 300 46px 'Cormorant Garamond', Georgia, serif; letter-spacing: .3em;
           opacity: 0; transition: opacity 1.2s; pointer-events: none; text-shadow: 0 0 30px rgba(0,0,0,.9); z-index: 7; }
-#banner small { display: block; font-size: 16px; letter-spacing: .15em; color: #aaa; margin-top: 14px; }
+#banner small { display: block; font-size: 18px; letter-spacing: .15em; color: #c9c6bf; margin-top: 14px; }
+#banner.on::before { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 190px; transform: translateY(-50%); z-index: -1;
+                     background: linear-gradient(180deg, transparent, rgba(0,0,0,.55) 30%, rgba(0,0,0,.55) 70%, transparent); }
 #banner.on { opacity: 1; }
 #chefe { position: fixed; left: 50%; top: 4vh; transform: translateX(-50%); width: min(560px, 70vw); text-align: center; color: #ddd; font-family: 'Cormorant Garamond', Georgia, serif;
          opacity: 0; transition: opacity 1s; pointer-events: none; z-index: 6; }
@@ -128,7 +131,7 @@ body.em-menu #segunda { opacity: 0; }
 #fala.on { opacity: 1; }
 .fl-caixa { width: min(720px, 90vw); padding: 22px 30px 16px; background: linear-gradient(180deg, rgba(8,8,10,.9), rgba(0,0,0,.94)); border-top: 1px solid rgba(255,255,255,.18); }
 #fala .nome { font-size: 15px; letter-spacing: .25em; color: #e9e9f2; text-shadow: 0 0 12px rgba(220,225,255,.6); margin-bottom: 10px; }
-#fala .texto { font-size: 22px; line-height: 1.55; }
+#fala .texto { font-size: 24px; line-height: 1.55; color: #f0eee8; }
 #fala .texto.in { animation: falaIn .6s ease; }
 @keyframes falaIn { from { opacity: 0; transform: translateY(4px); } }
 #fala .dica { text-align: right; font-size: 13px; color: #777; letter-spacing: .15em; margin-top: 10px; }
@@ -214,9 +217,6 @@ button.foco { color: #fff !important; text-shadow: 0 0 10px rgba(255,255,255,.6)
 #menu .slot-tags { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 4px; font-size: 13px; color: #a8a8a8; line-height: 1.5; }
 #menu .slot-tags span { display: inline-flex; align-items: center; gap: 6px; }
 #menu .slot-tags .alma { width: 7px; height: 7px; border-radius: 50%; background: #fff; box-shadow: 0 0 6px 2px rgba(255,255,255,.5); }
-#menu .slot .slot-apagar { position: absolute; right: 6px; top: 16px; font-size: 12px; letter-spacing: .12em; color: #666; border-bottom-color: #333; }
-#menu .slot .slot-apagar:hover, #menu .slot .slot-apagar.foco { color: #e57d7d; }
-#menu .slot .slot-apagar.confirma { color: #e57d7d; border-color: #c4161d; }
 @media (max-width: 900px) {
   #menu .panel.lateral { position: static; transform: none; width: auto; max-height: 46vh; margin-top: 18px; padding: 14px 16px; }
   #menu .ctl { font-size: 14px; }
@@ -266,7 +266,7 @@ body.pad .al-lr { display: inline-block; }
 .it-det { grid-template-columns: 54px 1fr; }
 .at-ic, .tc-ic { width: 54px; height: 54px; box-sizing: border-box; padding: 7px; color: #e8e2dc; border: 1px solid #3a3434; border-radius: 4px;
                  background: radial-gradient(circle at 50% 40%, rgba(255,255,255,.06), rgba(0,0,0,0) 70%); }
-.at-linha.pode .at-ic, .tc-card.pode .tc-ic { border-color: #7d2a2d; box-shadow: 0 0 16px rgba(196,22,29,.2); }
+.at-linha.pode .at-ic { border-color: #7d2a2d; box-shadow: 0 0 16px rgba(196,22,29,.2); }
 .at-linha.cheio .at-ic { border-color: #8a7a5a; box-shadow: 0 0 14px rgba(220,190,120,.12); }
 .at-cab { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .at-nome { font-size: 20px; letter-spacing: .06em; color: #f0ecea; }
@@ -289,16 +289,41 @@ body.pad .al-lr { display: inline-block; }
 .tela-al .at-comprar.sem { border-color: #333; color: #666; background: none; }
 .tela-al .at-comprar.sem .alma { background: #666; box-shadow: none; }
 .custo { display: inline-flex; align-items: center; gap: 6px; font-size: 16px; color: inherit; }
-/* técnicas */
-.tc-grade { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; padding-top: 14px; }
-.tc-card { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; padding: 18px 14px 16px; border: 1px solid #2c2828; border-radius: 4px;
-           background: linear-gradient(180deg, rgba(255,255,255,.025), rgba(0,0,0,0)); }
-.tc-card .tc-ic { width: 72px; height: 72px; padding: 12px; }
-.tc-card.aprendida { border-color: #5a2326; background: linear-gradient(180deg, rgba(163,18,26,.12), rgba(0,0,0,0)); }
-.tc-card.aprendida .tc-ic { border-color: #a3121a; box-shadow: 0 0 20px rgba(196,22,29,.3); }
-.tela-al:not(#altar) .tc-card:not(.aprendida) { opacity: .5; }
+/* quadro de estatísticas */
+.st-quadro { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; padding: 12px 0 8px; }
+.st { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 4px; padding: 12px 10px; border: 1px solid #2c2828; border-radius: 4px;
+      background: linear-gradient(180deg, rgba(255,255,255,.025), rgba(0,0,0,0)); }
+.st.pode { border-color: #5a2326; }
+.st.fechado { opacity: .55; border-style: dashed; }
+.st-ic { width: 32px; height: 32px; color: #e8e2dc; }
+.st-nome { font-size: 18px; letter-spacing: .08em; color: #f0ecea; }
+.st-val { font-size: 24px; color: #fff; line-height: 1.2; }
+.st-txt { color: #8a8a8a; font-size: 13px; line-height: 1.35; flex: 1; }
+.st .at-comprar { margin-top: 4px; font-size: 13px; padding: 6px 10px; }
+/* árvore de técnicas: três ramos em colunas */
+.arv { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; padding-top: 12px; }
+.ramo.fechado { opacity: .45; }
+.ramo-cab { display: flex; align-items: center; justify-content: center; gap: 8px; padding-bottom: 8px; font-size: 13px; letter-spacing: .18em; text-transform: uppercase; color: #999; }
+.ramo-kj { color: #d0242b; font-size: 18px; font-family: 'Shippori Mincho', 'Yu Mincho', serif; }
+.ramo-nos { display: flex; flex-direction: column; gap: 8px; }
+.tela-al .no { position: relative; display: flex; align-items: center; gap: 9px; width: 100%; min-height: 48px; padding: 6px 8px; box-sizing: border-box; text-align: left;
+               border: 1px solid #2c2828; border-radius: 4px; background: rgba(255,255,255,.02); }
+.no + .no::before { content: ''; position: absolute; left: 23px; top: -9px; width: 1px; height: 8px; background: #3a3434; }
+.no-ic { flex: none; width: 30px; height: 30px; color: #e8e2dc; }
+.no-txt { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.no-txt b { font-weight: 400; font-size: 14px; line-height: 1.2; color: #e8e4e2; }
+.no-txt small { font-size: 12px; color: #888; }
+.no-txt .custo { font-size: 12px; }
+.tela-al .no.tem { border-color: #7d2a2d; background: rgba(163,18,26,.14); }
+.tela-al .no.pode { border-color: #7d2a2d; box-shadow: 0 0 12px rgba(196,22,29,.18); }
+.no.bloq { opacity: .45; }
+.tela-al .no:hover, .tela-al .no.foco { border-color: #aaa; }
+.tela-al .no.sel { border-color: #f0ecea; opacity: 1; }
+.no-det { display: grid; grid-template-columns: 48px 1fr auto; align-items: center; gap: 14px; min-height: 76px; margin-top: 12px; padding: 12px; border: 1px solid #2c2828; border-radius: 4px; }
+.no-det.tem { border-color: #5a2326; }
+.no-det .tc-ic { width: 48px; height: 48px; }
 .tc-nome { font-size: 20px; letter-spacing: .08em; color: #f0ecea; }
-.tc-desc { color: #999; font-size: 14px; line-height: 1.45; flex: 1; }
+.tc-desc { color: #999; font-size: 14px; line-height: 1.45; }
 .tc-desc b { color: #ddd; font-weight: 400; }
 .tc-selo { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; letter-spacing: .22em; text-transform: uppercase; color: #e57d7d; }
 .tc-selo i { font-style: normal; display: grid; place-items: center; width: 24px; height: 24px; background: #a3121a; color: #f3e9e4; font-size: 14px; border-radius: 2px; transform: rotate(-5deg); letter-spacing: 0; }
@@ -313,8 +338,153 @@ body.pad .al-lr { display: inline-block; }
 .al-fechar { font-size: 14px !important; letter-spacing: .24em; text-transform: uppercase; color: #888 !important; }
 .al-fechar:hover, .al-fechar.foco { color: #fff !important; }
 @media (max-width: 640px) {
-  .tc-grade { grid-template-columns: 1fr; }
+  .st-quadro, .arv { grid-template-columns: 1fr; }
+  .no-det { grid-template-columns: 48px 1fr; }
+  .no-det-pe { grid-column: 2; }
   .it-grade { grid-template-columns: repeat(4, 1fr); }
   .at-linha { grid-template-columns: 44px 1fr; }
   .at-linha > button, .at-linha > .at-max { grid-column: 2; justify-self: start; }
 }
+
+/* Domínio Perfeito: barra que enche lutando; no modo, o HUD inteiro some */
+#dominio { position: fixed; left: 18px; bottom: 18px; width: 120px; height: 3px; background: rgba(255,255,255,.12); pointer-events: none; transition: opacity .5s; }
+#dominio i { display: block; height: 100%; width: calc(var(--p, 0) * 100%); background: #cfd6e6; }
+#dominio.pronto i { background: #fff; box-shadow: 0 0 10px 2px rgba(200,215,255,.9); }
+#dominio.recusa { animation: dominio-recusa .25s 2; }
+@keyframes dominio-recusa { 50% { transform: translateX(4px); } }
+body.dominio #dominio, body.dominio #score, body.dominio #bussola, body.dominio #prompt, body.dominio #aviso, body.dominio #banner,
+body.dominio #chefe, body.dominio #segunda, body.dominio #lanterna { opacity: 0 !important; }
+
+/* nível e experiência (aba Atributos) */
+.nv-bloco { display: flex; align-items: center; gap: 18px; padding: 12px 4px 10px; border-bottom: 1px solid rgba(255,255,255,.08); }
+.nv-num { display: flex; flex-direction: column; align-items: center; min-width: 64px; }
+.nv-num small { font-size: 11px; letter-spacing: .25em; text-transform: uppercase; color: #777; }
+.nv-num b { font: 300 40px/1 'Cormorant Garamond', Georgia, serif; color: #f2efe8; text-shadow: 0 0 14px rgba(255,255,255,.25); }
+.nv-info { flex: 1; }
+.nv-txt { display: flex; justify-content: space-between; font-size: 12px; letter-spacing: .15em; text-transform: uppercase; color: #888; margin-bottom: 6px; }
+.nv-txt b { color: #ddd; font-weight: 400; }
+.nv-barra { height: 6px; background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.22); }
+.nv-barra i { display: block; height: 100%; background: #d0242b; box-shadow: 0 0 10px rgba(208,36,43,.7); transition: width .4s; }
+.nv-dica { font-size: 13px; font-style: italic; color: #777; margin-top: 6px; }
+#menu .slot-confirma { display: block; padding: 0 8px 10px 60px; font-size: 13px; letter-spacing: .08em; color: #e57d7d; font-style: italic; }
+.nv-req { margin-left: 8px; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: #777; }
+
+/* abertura: faixas de cinema e HUD escondido */
+body.cinema::before, body.cinema::after { content: ''; position: fixed; left: 0; right: 0; height: 9vh; background: #000; z-index: 15; pointer-events: none; }
+body.cinema::before { top: 0; } body.cinema::after { bottom: 0; }
+body.cinema #dominio, body.cinema #score, body.cinema #bussola, body.cinema #prompt, body.cinema #segunda, body.cinema #lanterna { opacity: 0 !important; }
+
+/* =====================================================================================================
+   LIVRO ANTIGO: altar, bolsa, diário e os painéis do menu viram páginas de um caderno japonês costurado
+   (papel washi envelhecido, tinta sumi, títulos a pincel, selos vermelhos). Fontes: Yuji Syuku (pincel),
+   IM Fell English (texto de livro velho), Shippori Mincho (kanji).
+   ===================================================================================================== */
+.livro {
+  --tinta: #1d1813; --tinta2: #4a4036; --tinta3: #85776a; --linha: rgba(70, 48, 25, .2); --selo: #a3121a; --selo2: #7d0e13;
+  position: relative; color: var(--tinta); font-family: 'IM Fell English', 'Cormorant Garamond', Georgia, serif;
+  background:
+    radial-gradient(ellipse at 18% 12%, rgba(130, 85, 30, .13), transparent 42%),
+    radial-gradient(ellipse at 88% 86%, rgba(110, 70, 25, .18), transparent 46%),
+    radial-gradient(circle at 70% 30%, rgba(120, 80, 30, .08) 0 6%, transparent 7%),
+    radial-gradient(ellipse at center, transparent 52%, rgba(85, 55, 22, .38) 100%),
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' seed='4'/><feColorMatrix values='0 0 0 0 .32 0 0 0 0 .22 0 0 0 0 .1 0 0 0 .22 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"),
+    linear-gradient(180deg, #ece2c8, #e2d4b3) !important;
+  background-attachment: local !important;
+  border: 0 !important; border-left: 26px solid #2b2119 !important; border-radius: 2px 6px 6px 2px;
+  box-shadow: 0 34px 90px rgba(0, 0, 0, .8), inset 0 0 50px rgba(95, 62, 25, .35), inset 1px 0 0 rgba(255, 255, 255, .25) !important;
+  scrollbar-color: #8a7a66 transparent !important;
+}
+/* costura da encadernação (fukuro-toji): pontos claros na lombada */
+.livro::before { content: ''; position: absolute; left: -16px; top: 0; bottom: 0; width: 5px; pointer-events: none;
+  background: repeating-linear-gradient(180deg, transparent 0 30px, #cdbb92 30px 44px); opacity: .85; }
+.livro ::selection { background: rgba(163, 18, 26, .25); }
+/* títulos a pincel */
+.livro h2, .livro h3, .livro .al-tit h2, .livro .pn-tit, .livro .tc-nome, .livro .at-nome, .livro .st-nome, .livro .nv-num b,
+#menu .livro .slot-corpo b, .livro .di-num, .livro .ramo-cab { font-family: 'Yuji Syuku', 'Shippori Mincho', serif !important; color: var(--tinta) !important; text-transform: none !important; }
+.livro .al-tit h2, .livro .di-topo h2 { font-size: 36px; letter-spacing: .14em; font-weight: 400; }
+/* texto e cores de tinta */
+.livro .al-sub, .livro .di-sub, .livro .at-nv, .livro .st-txt, .livro .tc-desc, .livro .no-txt small, .livro .al-almas, .livro .al-vida,
+.livro .lista li small, .livro .at-prox, .livro .tc-falta, .livro .it-vazio, .livro .nv-txt, .livro .nv-dica, .livro .nv-num small,
+#menu .livro .ctl-nota, #menu .livro .slot-corpo small, #menu .livro .slot-tags, #menu .livro .ctl th, #menu .livro .ctl td small { color: var(--tinta3) !important; }
+.livro .at-val, .livro .st-val, .livro .no-txt b, .livro .lista b, .livro .tc-desc b, .livro .at-val b, .livro .al-almas b, .livro .nv-txt b,
+#menu .livro .ctl td, #menu .livro .ctl td:first-child, #menu .livro .slot .slot-btn { color: var(--tinta) !important; }
+.livro .at-val { color: var(--tinta2) !important; }
+.livro .ramo-kj, .livro .at-prox::before, #menu .livro .ctl tr.grupo td, #menu .livro .slot-corpo em { color: var(--selo) !important; }
+.livro .al-vida b { color: var(--selo) !important; }
+.livro .at-max { color: #8a6a2a !important; }
+/* linhas e molduras: traço de tinta fraco no lugar do branco translúcido */
+.livro .al-topo, .livro .at-linha, .livro .it-det, .livro .lista li, .livro .nv-bloco, #menu .livro .slot, #menu .livro .ctl td, #menu .livro .pn-tit,
+.livro .di-topo, .livro .di-entrada, .livro .di-fera { border-color: var(--linha) !important; }
+.livro .st, .livro .no, .livro .no-det, .livro .it-slot { border-color: rgba(70, 48, 25, .3) !important; background: rgba(255, 250, 235, .28) !important; }
+.livro .st.pode, .livro .no.pode, .livro .no.tem, .livro .no-det.tem, .livro .it-slot.on { border-color: var(--selo) !important; box-shadow: none !important; background: rgba(163, 18, 26, .06) !important; }
+.livro .no.sel { border-color: var(--tinta) !important; box-shadow: inset 0 0 0 1px var(--tinta) !important; }
+.livro .no + .no::before { background: var(--tinta3); }
+/* ícones em tinta */
+.livro .at-ic, .livro .tc-ic, .livro .st-ic, .livro .no-ic, .livro .it-slot { color: var(--tinta) !important; }
+.livro .at-ic, .livro .tc-ic { border-color: rgba(70, 48, 25, .35) !important; background: rgba(255, 250, 235, .3) !important; }
+.livro .at-linha.pode .at-ic { border-color: var(--selo) !important; box-shadow: none !important; }
+.livro .ic .ac { stroke: var(--selo) !important; } .livro .ic .ch.ac { fill: var(--selo) !important; }
+/* almas: gota de tinta vermelha em vez do brilho branco */
+.livro .alma, #menu .livro .slot-tags .alma { background: var(--selo) !important; box-shadow: none !important; }
+.livro .pips i { border-color: var(--tinta3) !important; }
+.livro .pips i.on { background: var(--selo) !important; border-color: var(--selo) !important; box-shadow: none !important; }
+.livro .nv-barra { background: rgba(70, 48, 25, .12) !important; border-color: var(--tinta3) !important; }
+.livro .nv-barra i { box-shadow: none !important; }
+/* abas e botões */
+.livro .al-abas button, .livro .di-abas button { font-family: 'Yuji Syuku', serif !important; color: var(--tinta3) !important; letter-spacing: .12em !important; text-transform: none !important; font-size: 18px !important; }
+.livro .al-abas button.on, .livro .di-abas button.on { color: var(--tinta) !important; border-bottom: 2px solid var(--selo) !important; }
+.livro .al-lr { color: var(--tinta3); border-color: var(--tinta3); }
+.tela-al .livro .at-comprar { color: var(--tinta) !important; border-color: var(--selo) !important; background: rgba(163, 18, 26, .07) !important; }
+.tela-al .livro .at-comprar:hover, .tela-al .livro .at-comprar.foco { background: rgba(163, 18, 26, .16) !important; }
+.tela-al .livro .at-comprar.sem { color: var(--tinta3) !important; border-color: rgba(70, 48, 25, .3) !important; background: none !important; }
+.livro .al-fechar { color: var(--tinta2) !important; font-family: 'Yuji Syuku', serif !important; text-transform: none !important; }
+.livro .al-fechar:hover { color: var(--selo) !important; }
+.livro button.foco { color: var(--selo) !important; text-shadow: none !important; outline: 1px solid var(--selo) !important; outline-offset: 3px; }
+.livro .al-selo, .livro .di-kanji, .livro .tc-selo i { box-shadow: 1px 1px 0 rgba(0, 0, 0, .2) !important; font-family: 'Shippori Mincho', serif; }
+/* painéis do menu (saves, controles) */
+#menu .livro.panel.lateral { padding: 22px 28px 18px 30px; }
+#menu .livro .slot .slot-btn:hover, #menu .livro .slot .slot-btn.foco { background: rgba(163, 18, 26, .06) !important; }
+#menu .livro .slot-n { border-color: var(--tinta2) !important; color: var(--tinta) !important; font-family: 'Shippori Mincho', serif; }
+#menu .livro .slot.atual .slot-n { background: var(--selo) !important; border-color: var(--selo) !important; color: #f3e9e4 !important; box-shadow: none !important; }
+#menu .livro kbd, #menu .livro .ps { border-color: var(--tinta2) !important; color: var(--tinta) !important; background: rgba(255, 250, 235, .35) !important; }
+#menu .livro .ps.x { color: #2c4a7a !important; } #menu .livro .ps.o { color: var(--selo) !important; }
+#menu .livro .ps.sq { color: #7a3a6a !important; } #menu .livro .ps.tri { color: #2a6a52 !important; }
+#menu .livro .slot-confirma { color: var(--selo) !important; }
+/* o menu principal: botões a pincel sobre a cena */
+#menu nav button { font-family: 'Yuji Syuku', 'Cormorant Garamond', serif; letter-spacing: .14em; }
+#menu nav button:hover, #menu nav button:focus-visible { letter-spacing: .18em; }
+
+/* ---- diário: caderno com abas, entradas numeradas em kanji e o bestiário */
+.di-caixa.livro { width: min(760px, 94vw); max-height: 88vh; overflow-y: auto; box-sizing: border-box; padding: 24px 34px 18px; text-align: left; }
+.di-topo { display: flex; align-items: center; gap: 18px; padding-bottom: 12px; border-bottom: 1px solid; }
+.di-topo h2 { margin: 0 !important; }
+.livro .di-kanji { width: 52px; height: 52px; font-size: 30px; }
+.livro .di-sub { margin: 2px 0 0; font-style: italic; letter-spacing: .06em; }
+.di-abas { display: flex; align-items: center; justify-content: center; gap: 4px; margin: 14px 0 4px; flex-wrap: wrap; }
+#diario .di-abas button { margin: 0; padding: 6px 14px; background: none; border: 0; border-bottom: 2px solid transparent; cursor: pointer; }
+#diario .al-rodape button { margin: 0; }
+.di-pagina { min-height: 260px; padding-top: 8px; }
+.di-pagina.in { animation: di-tinta .5s ease-out; }
+@keyframes di-tinta { from { opacity: 0; filter: blur(2px); } }
+.livro .lista li { font-size: 20px; }
+.livro .lista .marca { border-color: var(--tinta2); }
+.livro .lista li.ok .marca { background: var(--selo); border-color: var(--selo); box-shadow: none; }
+.livro .lista li.ok b { color: var(--tinta3) !important; text-decoration-color: var(--selo); }
+.livro .lista li small .acesa { color: var(--selo); }
+.di-entrada { display: grid; grid-template-columns: 46px 1fr; gap: 14px; align-items: start; padding: 12px 0; border-bottom: 1px solid; }
+.di-entrada p, .di-fera p { margin: 0; font-size: 18px; line-height: 1.55; color: var(--tinta2); }
+.di-entrada h3, .di-fera h3 { margin: 0 0 2px; font-size: 21px; font-weight: 400; }
+.di-entrada p b { color: var(--tinta); font-weight: 400; border-bottom: 1px solid rgba(163, 18, 26, .45); }
+.livro .di-num { font-size: 30px; line-height: 1; color: var(--selo) !important; text-align: center; padding-top: 2px; }
+.di-branco { margin: 18px 0 4px; text-align: center; font-style: italic; color: var(--tinta3); }
+.di-fera { display: grid; grid-template-columns: 64px 1fr; gap: 16px; padding: 14px 0; border-bottom: 1px solid; }
+.di-fera-kj { display: grid; place-items: center; width: 58px; height: 58px; font: 34px 'Shippori Mincho', serif; color: #f3e9e4;
+  background: var(--selo); border-radius: 3px; transform: rotate(-3deg); box-shadow: 1px 1px 0 rgba(0, 0, 0, .25); }
+.di-fera h3 small { margin-left: 12px; font: italic 14px 'IM Fell English', serif; color: var(--tinta3); letter-spacing: .04em; }
+.di-fera .di-dica { margin-top: 6px; color: var(--tinta); font-style: italic; }
+.di-fera .di-dica::before { content: '筆 '; color: var(--selo); font-style: normal; }
+.di-fera.oculta { opacity: .55; }
+.di-fera.oculta .di-fera-kj { background: none; color: var(--tinta3); border: 1px dashed var(--tinta3); box-shadow: none; }
+#menu .versao { display: inline-block; margin-top: 10px; font-size: 14px; letter-spacing: .12em; color: #777; }
+#menu .versao b { color: #bbb; font-weight: 400; }
+#menu #p-opcoes small { color: #666; font-size: 13px; }

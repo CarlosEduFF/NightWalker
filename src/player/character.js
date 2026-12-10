@@ -10,6 +10,7 @@ new GLTFLoader().load(modelUrl, (g) => {
   hero = g.scene;
   hero.traverse((o) => {
     if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; }
+    if (o.isSkinnedMesh) o.frustumCulled = false;   // a esfera de corte vem da pose de descanso; com os ossos mexendo, cortaria errado
     if (o.name) { B[o.name] = o; REST[o.name] = { p: o.position.clone(), q: o.quaternion.clone(), r: o.rotation.clone() }; }
   });
   if (B.MaoPunho_R) B.MaoPunho_R.visible = false;

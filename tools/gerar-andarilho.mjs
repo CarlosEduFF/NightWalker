@@ -4,7 +4,8 @@
 // Mantém o mesmo esqueleto dos modelos originais (Hips, Spine, Chest, Neck, Head, Kasa,
 // UpperArm_L/R, Forearm_L/R, Hand_L/R, UpperLeg_L/R, Shin_L/R, Foot_L/R, Katana) com as
 // mesmas posições, para que o código de animação existente continue funcionando.
-// As peças são rígidas (sem skinning), presas a esses ossos, como no original.
+// Roupa e corpo (SKIN abaixo) formam uma malha única com skinning: os vértices seguem os ossos por pesos.
+// Manto, trapos, cachecol, cabeça, mãos, pés e katana continuam peças rígidas presas aos ossos.
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -46,6 +47,7 @@ mat('Ferro', '#2b2b30', 0.45, 0.75);
 mat('Ouro', '#8a6d3b', 0.4, 0.8);
 mat('Ito', '#141418', 0.8);
 mat('Same', '#d6d0c0', 0.7);
+mat('Brasa', '#ff2a1f', 0.4, 0, { emissive: new THREE.Color('#ff1a10'), emissiveIntensity: 1.6 });
 mat('Vermelho', '#8e1418', 0.7, 0, { emissive: new THREE.Color('#2a0204') });
 
 // ---------- Geometria utilitária ----------
@@ -178,7 +180,7 @@ const curve = (pts, n) => new THREE.CatmullRomCurve3(pts.map(p => new V(...p))).
 // ---------- Esqueleto (mesmos nomes/pivôs do original) ----------
 const B = {}, N = {};
 function bone(name, parent, pos = [0, 0, 0], rot = [0, 0, 0]) {
-  const g = new THREE.Group(); g.name = name; g.position.set(...pos); g.rotation.set(...rot);
+  const g = new THREE.Bone(); g.name = name; g.position.set(...pos); g.rotation.set(...rot);
   (parent || null)?.add(g); B[name] = g; return g;
 }
 function node(name, parent, pos = [0, 0, 0], rot = [0, 0, 0]) {
@@ -205,17 +207,17 @@ node('Manto', chest, [0, 0, 0]);
 const neck = bone('Neck', chest, [0, 0.28, 0]);
 node('Pescoco', neck, [0, 0.04, 0]);
 node('Bufanda', neck, [0, 0, 0]);
-const head = bone('Head', neck, [0, 0.08, 0], [0.08, 0, 0]);
+const head = bone('Head', neck, [0, 0.08, 0], [0.06, -0.05, 0.035]);
 node('Cabeca', head, [0, 0.1, 0]);
 node('FaixasCabeca', head, [0, 0.1, 0]);
 node('Mascara', head, [0, 0.1, 0]);
 node('Chifres', head, [0, 0.1, 0]);
-const kasa = bone('Kasa', head, [0, 0.17, 0.015], [0.06, 0, 0]);
+const kasa = bone('Kasa', head, [0, 0.165, 0.015], [0.06, 0, 0]);
 node('KasaCone', kasa, [0, 0.1, 0]);
 node('KasaBorda', kasa);
 node('KasaTopo', kasa, [0, 0.2, 0]);
 for (const [S, s] of [['L', 1], ['R', -1]]) {
-  const ua = bone('UpperArm_' + S, chest, [s * 0.23, 0.24, 0]);
+  const ua = bone('UpperArm_' + S, chest, [s * 0.205, 0.24, 0]);
   node('Ombro_' + S, ua);
   node('Braco_' + S, ua, [0, -0.14, 0]);
   const fa = bone('Forearm_' + S, ua, [0, -0.28, 0]);
@@ -225,6 +227,7 @@ for (const [S, s] of [['L', 1], ['R', -1]]) {
   if (S === 'R') node('MaoPunho_R', hd, [0, -0.02, 0]); // mão fechada para empunhar (esconder quando não segura a espada)
 }
 node('Faixa', hips, [0, 0.14, 0]);
+node('Trapos', hips, [0, 0, 0]);
 const katana = bone('Katana', hips, [0.205, 0.14, 0.115], [-0.36, -0.12, 0]);
 node('Saya', katana, [0, 0, -0.35]);
 node('Kojiri', katana, [0, 0, -0.73]);
@@ -249,7 +252,7 @@ root.updateMatrixWorld(true);
     const palm = new V(0, -0.075, 0).applyMatrix4(B.Hand_L.matrixWorld);
     const elbow = new V().setFromMatrixPosition(B.Forearm_L.matrixWorld);
     // cotovelo para fora e pouco para trás (não atravessa o manto)
-    return palm.distanceTo(target) + Math.max(0, 0.24 - elbow.x) * 2 + Math.max(0, elbow.x - 0.29) * 3 + Math.max(0, elbow.z - 0.06) + Math.max(0, -0.05 - elbow.z) * 3;
+    return palm.distanceTo(target) + Math.max(0, 0.215 - elbow.x) * 2 + Math.max(0, elbow.x - 0.265) * 3 + Math.max(0, elbow.z - 0.06) + Math.max(0, -0.05 - elbow.z) * 3;
   };
   const lo = [-0.9, -0.9, -0.2, -2.2], hi = [0.9, 0.9, 0.7, 0];
   let best = null;
@@ -267,10 +270,40 @@ root.updateMatrixWorld(true);
 }
 root.updateMatrixWorld(true);
 
+
+// ---------- Skinning: quais peças viram a malha "Corpo" e quais ossos influenciam cada uma ----------
+// sigma: maciez da transição entre ossos (m); quanto maior, mais a roupa "escorre" de um osso para o outro.
+const SKIN = {
+  Peito: { bones: ['Spine', 'Chest', 'Neck'], sigma: 0.09 },
+  Abdomen: { bones: ['Hips', 'Spine', 'Chest'], sigma: 0.09 },
+  Pelvis: { bones: ['Hips', 'Spine', 'UpperLeg_L', 'UpperLeg_R'], sigma: 0.08 },
+  Faixa: { bones: ['Hips', 'Spine'], sigma: 0.07 },
+  Pescoco: { bones: ['Chest', 'Neck', 'Head'], sigma: 0.05 },
+  Coxa_L: { bones: ['Hips', 'UpperLeg_L', 'Shin_L'], sigma: 0.07 },
+  Coxa_R: { bones: ['Hips', 'UpperLeg_R', 'Shin_R'], sigma: 0.07 },
+  Canela_L: { bones: ['UpperLeg_L', 'Shin_L', 'Foot_L'], sigma: 0.06 },
+  Canela_R: { bones: ['UpperLeg_R', 'Shin_R', 'Foot_R'], sigma: 0.06 },
+  Ombro_L: { bones: ['Chest', 'UpperArm_L'], sigma: 0.05 },
+  Ombro_R: { bones: ['Chest', 'UpperArm_R'], sigma: 0.05 },
+  Braco_L: { bones: ['Chest', 'UpperArm_L', 'Forearm_L'], sigma: 0.05 },
+  Braco_R: { bones: ['Chest', 'UpperArm_R', 'Forearm_R'], sigma: 0.05 },
+  Manga_L: { bones: ['UpperArm_L', 'Forearm_L', 'Hand_L'], sigma: 0.045 },
+  Manga_R: { bones: ['UpperArm_R', 'Forearm_R', 'Hand_R'], sigma: 0.045 },
+};
+const JOINTS = ['Hips', 'Spine', 'Chest', 'Neck', 'Head', 'UpperArm_L', 'Forearm_L', 'Hand_L', 'UpperArm_R', 'Forearm_R', 'Hand_R',
+  'UpperLeg_L', 'Shin_L', 'Foot_L', 'UpperLeg_R', 'Shin_R', 'Foot_R'];
+const skinParts = [];
+
 // Prende geometrias a um nó. space 'world' = autoradas em coordenadas do mundo (pose de descanso);
 // 'parent' = coordenadas do osso pai.
 function attach(name, parts, space = 'world') {
   const m = N[name];
+  if (SKIN[name]) {   // vira parte da malha com skinning: guarda a geometria em coordenadas do mundo (pose de descanso)
+    const M4 = space === 'world' ? new THREE.Matrix4() : m.parent.matrixWorld;
+    for (const [g, mn] of parts) { if (!M[mn]) throw new Error('material ' + mn); g.applyMatrix4(M4); skinParts.push({ g, mn, name }); }
+    m.removeFromParent();
+    return;
+  }
   const inv = (space === 'world' ? m.matrixWorld : m.matrix).clone().invert();
   const byMat = new Map();
   for (const [g, mn] of parts) {
@@ -294,21 +327,21 @@ const pleat = (amt, n) => (th) => amt * (Math.pow(Math.abs(Math.sin(th * n)), 0.
 for (const [S, s] of [['L', 1], ['R', -1]]) {
   const cx = s * 0.10;
   attach('Coxa_' + S, [[revolve([
-    { y: 0.455, rx: 0.135, rz: 0.14, dx: cx + s * 0.015 },
-    { y: 0.56, rx: 0.137, rz: 0.142, dx: cx + s * 0.014 },
-    { y: 0.70, rx: 0.135, rz: 0.14, dx: cx + s * 0.012 },
-    { y: 0.83, rx: 0.125, rz: 0.13, dx: cx + s * 0.005 },
-    { y: 0.94, rx: 0.12, rz: 0.12, dx: cx },
-  ], { seg: 40, sub: 3, disp: (th, y) => pleat(0.012, 4)(th + s * 0.3) * (1 - smooth(0.85, 0.95, y)) }), 'Hakama']]);
+    { y: 0.455, rx: 0.1081, rz: 0.1121, dx: cx + s * 0.015 },
+    { y: 0.56, rx: 0.1097, rz: 0.1136, dx: cx + s * 0.014 },
+    { y: 0.70, rx: 0.1081, rz: 0.1121, dx: cx + s * 0.012 },
+    { y: 0.83, rx: 0.1, rz: 0.1041, dx: cx + s * 0.005 },
+    { y: 0.94, rx: 0.096, rz: 0.096, dx: cx },
+  ], { seg: 40, sub: 3, disp: (th, y) => (pleat(0.02, 5)(th + s * 0.3) + pleat(0.008, 11)(th)) * (1 - smooth(0.85, 0.95, y)) }), 'Hakama']]);
 
   const hak = revolve([
-    { y: 0.285, rx: 0.06, rz: 0.064, dx: s * 0.09 },
-    { y: 0.31, rx: 0.095, rz: 0.1, dx: s * 0.092 },
-    { y: 0.345, rx: 0.128, rz: 0.133, dx: s * 0.10 },
-    { y: 0.40, rx: 0.14, rz: 0.145, dx: s * 0.108 },
-    { y: 0.47, rx: 0.138, rz: 0.143, dx: s * 0.115 },
-    { y: 0.50, rx: 0.137, rz: 0.142, dx: s * 0.115 },
-  ], { seg: 40, sub: 3, disp: (th, y) => pleat(0.014, 4)(th + s * 0.3) * smooth(0.29, 0.36, y) });
+    { y: 0.285, rx: 0.0594, rz: 0.0634, dx: s * 0.09 },
+    { y: 0.31, rx: 0.0832, rz: 0.0792, dx: s * 0.092 },
+    { y: 0.345, rx: 0.1013, rz: 0.1053, dx: s * 0.10 },
+    { y: 0.40, rx: 0.1109, rz: 0.1148, dx: s * 0.108 },
+    { y: 0.47, rx: 0.1093, rz: 0.1132, dx: s * 0.115 },
+    { y: 0.50, rx: 0.1085, rz: 0.1125, dx: s * 0.115 },
+  ], { seg: 40, sub: 3, disp: (th, y) => (pleat(0.028, 5)(th + s * 0.3) + pleat(0.01, 13)(th + 1)) * smooth(0.29, 0.34, y) });
   const kya = revolve([
     { y: 0.055, rx: 0.04, rz: 0.046, dx: s * 0.09, dz: 0.0 },
     { y: 0.10, rx: 0.043, rz: 0.048, dx: s * 0.09, dz: -0.002 },
@@ -340,18 +373,18 @@ for (const [S, s] of [['L', 1], ['R', -1]]) {
 // =====================================================================
 {
   const waist = revolve([
-    { y: 0.76, rx: 0.165, rz: 0.13 },
-    { y: 0.86, rx: 0.19, rz: 0.15, dz: -0.005 },
-    { y: 0.95, rx: 0.195, rz: 0.15, dz: -0.006 },
-    { y: 1.0, rx: 0.182, rz: 0.14, dz: -0.004 },
-    { y: 1.035, rx: 0.174, rz: 0.135 },
-  ], { seg: 48, sub: 3, p: 2.2, disp: (th, y) => (Math.cos(th) > 0.2 ? pleat(0.012, 5)(th) : 0) * smooth(1.0, 0.9, y) });
+    { y: 0.76, rx: 0.1452, rz: 0.1196 },
+    { y: 0.86, rx: 0.1672, rz: 0.138, dz: -0.005 },
+    { y: 0.95, rx: 0.1716, rz: 0.138, dz: -0.006 },
+    { y: 1.0, rx: 0.1602, rz: 0.1288, dz: -0.004 },
+    { y: 1.035, rx: 0.1531, rz: 0.1242 },
+  ], { seg: 48, sub: 3, p: 2.0, disp: (th, y) => (Math.cos(th) > 0.2 ? pleat(0.02, 6)(th) + pleat(0.006, 15)(th) : 0) * smooth(1.0, 0.9, y) });
   const koshi = new THREE.BoxGeometry(0.16, 0.10, 0.014, 2, 2, 1); koshi.rotateX(0.12); koshi.translate(0, 1.05, -0.148);
-  const himo = new THREE.TorusGeometry(1, 0.006, 6, 48); himo.rotateX(Math.PI / 2); himo.scale(0.186, 1, 0.144); himo.translate(0, 1.0, -0.004);
+  const himo = new THREE.TorusGeometry(1, 0.006, 6, 48); himo.rotateX(Math.PI / 2); himo.scale(0.164, 1, 0.133); himo.translate(0, 1.0, -0.004);
   attach('Pelvis', [[waist, 'Hakama'], [koshi, 'Hakama'], [himo, 'Hakama']]);
 
   const obi = revolve([
-    { y: 1.022, rx: 0.177, rz: 0.137 }, { y: 1.06, rx: 0.181, rz: 0.14 }, { y: 1.10, rx: 0.176, rz: 0.134 },
+    { y: 1.022, rx: 0.1593, rz: 0.126 }, { y: 1.06, rx: 0.1629, rz: 0.1288 }, { y: 1.10, rx: 0.1584, rz: 0.1233 },
   ], { seg: 48, sub: 3, p: 2.2, capTop: false });
   const knot = [
     [ellipsoid([0, 1.062, -0.152], 0.03, 0.028, 0.02), 'Vermelho'],
@@ -368,16 +401,16 @@ for (const [S, s] of [['L', 1], ['R', -1]]) {
 // TRONCO: quimono com gola cruzada (esquerda sobre direita)
 // =====================================================================
 const torsoRings = [
-  { y: 1.24, rx: 0.168, rz: 0.124 },
-  { y: 1.32, rx: 0.178, rz: 0.135, dz: 0.008 },
-  { y: 1.40, rx: 0.19, rz: 0.14, dz: 0.012 },
-  { y: 1.46, rx: 0.198, rz: 0.132, dz: 0.008 },
-  { y: 1.505, rx: 0.195, rz: 0.115 },
-  { y: 1.535, rx: 0.155, rz: 0.095, dz: -0.005 },
-  { y: 1.56, rx: 0.085, rz: 0.07, dz: -0.005 },
-  { y: 1.575, rx: 0.06, rz: 0.055, dz: -0.005 },
+  { y: 1.24, rx: 0.1478, rz: 0.1141 },
+  { y: 1.32, rx: 0.1566, rz: 0.1242, dz: 0.008 },
+  { y: 1.40, rx: 0.1672, rz: 0.1288, dz: 0.012 },
+  { y: 1.46, rx: 0.1725, rz: 0.1233, dz: 0.008 },
+  { y: 1.505, rx: 0.1566, rz: 0.1067 },
+  { y: 1.535, rx: 0.1232, rz: 0.0883, dz: -0.005 },
+  { y: 1.56, rx: 0.0748, rz: 0.0644, dz: -0.005 },
+  { y: 1.575, rx: 0.0528, rz: 0.0506, dz: -0.005 },
 ];
-const TP = 2.6;
+const TP = 2.0;
 const torsoFine = refine(torsoRings, 4);
 function torsoAt(y) {
   for (let i = 0; i < torsoFine.length - 1; i++) {
@@ -392,7 +425,7 @@ const top = (y) => 0.045 - 0.13 * (1.52 - y) / 0.42;
 const under = (y) => -0.045 + 0.105 * (1.52 - y) / 0.42;
 
 {
-  const fold = (th, y) => 0.003 * Math.sin(th * 9 + y * 30) * (1 - smooth(1.45, 1.5, y))
+  const fold = (th, y) => (0.0045 * Math.sin(th * 9 + y * 30) + 0.003 * Math.sin(th * 4 - y * 13 + 1)) * (1 - smooth(1.45, 1.5, y))
     + (Math.cos(th) > 0.55 && y > 1.34 && y < 1.56 ? 0.0014 * (Math.pow(Math.abs(Math.sin((y + 0.03 * Math.sin(th)) * TAU / 0.019)), 0.5) - 0.6) : 0);
   const torso = revolve(torsoRings, { seg: 64, sub: 4, p: TP, disp: fold });
   // Separa os triângulos do "V" do peito (pele) do restante (tecido).
@@ -424,11 +457,31 @@ const under = (y) => -0.045 + 0.105 * (1.52 - y) / 0.42;
   attach('Peito', [[part(cloth), 'Tecido'], [part(skin), 'Bandagem'], [colTop, 'Tecido'], [colUnder, 'Tecido'], [jA, 'Juban'], [jB, 'Juban']]);
 
   const abd = revolve([
-    { y: 0.99, rx: 0.165, rz: 0.126 }, { y: 1.12, rx: 0.16, rz: 0.12 }, { y: 1.26, rx: 0.17, rz: 0.125, dz: 0.002 },
+    { y: 0.99, rx: 0.1485, rz: 0.1172 }, { y: 1.12, rx: 0.144, rz: 0.1116 }, { y: 1.26, rx: 0.153, rz: 0.1163, dz: 0.002 },
   ], { seg: 64, sub: 3, p: 2.4, disp: (th, y) => 0.003 * Math.sin(th * 7 + y * 25) });
   // continuação da gola de cima, cruzando até a cintura
   const lowPts = curve([[top(1.30), 1.30, surfZ(top(1.30), 1.30, 0.004)], [top(1.2), 1.2, 0.128], [top(1.1), 1.1, 0.13]], 16);
   attach('Abdomen', [[abd, 'Tecido'], [band(lowPts, 0.016, 0.0045), 'Tecido']]);
+}
+
+// =====================================================================
+// TRAPOS: tiras de pano soltas da cintura (balançam no jogo)
+// =====================================================================
+{
+  const strip = (x0, z0, yaw, len, w, ph) => {
+    const rows = 14, pos = [], uv = [], idx = [];
+    for (let i = 0; i <= rows; i++) {
+      const t = i / rows, ww = w * (1 - 0.3 * t);
+      for (const k of [-1, 0, 1]) {
+        const tip = i === rows ? (k === 0 ? rand() * 0.06 + 0.02 : -rand() * 0.015) : 0;
+        pos.push(k * ww, 1.0 - len * t - tip, 0.012 * Math.sin(t * 6 + ph + k * 1.2) * t + (k === 0 ? 0.008 * t : 0));
+        uv.push((k + 1) / 2, t);
+      }
+    }
+    for (let i = 0; i < rows; i++) for (let k = 0; k < 2; k++) { const a = i * 3 + k, b = a + 1, c = a + 3, d = c + 1; idx.push(a, c, b, b, c, d); }
+    const g = makeGeo(pos, uv, idx); g.rotateY(yaw); g.translate(x0, 0, z0); return g;
+  };
+  attach('Trapos', [[strip(0.075, 0.172, 0.12, 0.3, 0.032, 0), 'Manto'], [strip(-0.095, 0.175, -0.15, 0.38, 0.036, 2), 'Manto'], [strip(-0.235, 0.05, -1.45, 0.42, 0.04, 4), 'Manto']]);
 }
 
 // =====================================================================
@@ -441,12 +494,12 @@ attach('Pescoco', [
 
 {
   const scarf = revolve([
-    { y: 1.495, rx: 0.15, rz: 0.13, dz: -0.008 },
-    { y: 1.53, rx: 0.172, rz: 0.142, dz: -0.01 },
-    { y: 1.556, rx: 0.162, rz: 0.133, dz: -0.01 },
-    { y: 1.583, rx: 0.12, rz: 0.104, dz: -0.006 },
-    { y: 1.603, rx: 0.08, rz: 0.077 },
-    { y: 1.617, rx: 0.062, rz: 0.06, dz: 0.003 },
+    { y: 1.495, rx: 0.135, rz: 0.1196, dz: -0.008 },
+    { y: 1.53, rx: 0.1548, rz: 0.1306, dz: -0.01 },
+    { y: 1.556, rx: 0.1458, rz: 0.1224, dz: -0.01 },
+    { y: 1.583, rx: 0.108, rz: 0.0957, dz: -0.006 },
+    { y: 1.603, rx: 0.072, rz: 0.0708 },
+    { y: 1.617, rx: 0.0558, rz: 0.0552, dz: 0.003 },
   ], { seg: 48, sub: 3, disp: (th, y) => 0.009 * Math.sin(th * 3 + y * 55) + 0.004 * Math.sin(th * 7 - y * 80) });
   const backZ = (y) => { const r = cloakR(y); return -(r.rz - r.dz) - 0.012; };
   const tailPts = (x0, y1, ph) => curve(Array.from({ length: 9 }, (_, i) => { const t = i / 8; const y = lerp(1.53, y1, t); return [x0 + 0.06 * t + 0.02 * Math.sin(t * 7 + ph), y, backZ(y) - 0.01 * Math.sin(t * 5)]; }), 40);
@@ -456,9 +509,9 @@ attach('Pescoco', [
 
 function cloakR(y) {
   const T = [
-    { y: 0.70, rx: 0.35, rz: 0.245, dz: -0.04 }, { y: 0.9, rx: 0.35, rz: 0.235, dz: -0.035 }, { y: 1.10, rx: 0.35, rz: 0.225, dz: -0.03 },
-    { y: 1.30, rx: 0.35, rz: 0.215, dz: -0.025 }, { y: 1.45, rx: 0.335, rz: 0.2, dz: -0.02 }, { y: 1.495, rx: 0.31, rz: 0.185, dz: -0.015 },
-    { y: 1.525, rx: 0.26, rz: 0.16, dz: -0.012 }, { y: 1.545, rx: 0.19, rz: 0.125, dz: -0.01 }, { y: 1.555, rx: 0.13, rz: 0.1, dz: -0.008 },
+    { y: 0.70, rx: 0.27, rz: 0.2254, dz: -0.04 }, { y: 0.9, rx: 0.27, rz: 0.2162, dz: -0.035 }, { y: 1.10, rx: 0.27, rz: 0.207, dz: -0.03 },
+    { y: 1.30, rx: 0.27, rz: 0.1978, dz: -0.025 }, { y: 1.45, rx: 0.25, rz: 0.184, dz: -0.02 }, { y: 1.495, rx: 0.225, rz: 0.1702, dz: -0.015 },
+    { y: 1.525, rx: 0.19, rz: 0.1472, dz: -0.012 }, { y: 1.545, rx: 0.15, rz: 0.115, dz: -0.01 }, { y: 1.555, rx: 0.11, rz: 0.092, dz: -0.008 },
   ];
   if (y <= T[0].y) return T[0];
   for (let i = 0; i < T.length - 1; i++) if (y <= T[i + 1].y) {
@@ -487,7 +540,7 @@ function cloakR(y) {
     const op = open(y), th = op + u * (TAU - 2 * op);
     const r = cloakR(y);
     const depth = smooth(1.5, 0.9, y);
-    const d = (0.014 * Math.sin(th * 7 + 0.6) + 0.007 * Math.sin(th * 15 + y * 9)) * depth + 0.012 * smooth(1.45, 0.8, y);
+    const d = (0.024 * Math.sin(th * 7 + 0.6) + 0.012 * Math.sin(th * 15 + y * 9) + 0.012 * Math.sin(th * 4 - y * 3)) * depth + 0.012 * smooth(1.45, 0.8, y);
     const s = Math.sin(th), c = Math.cos(th);
     pos.push(s * (r.rx + d), y, r.dz + c * (r.rz + d));
     uv.push(u, v);
@@ -527,16 +580,16 @@ function handParts(s, grip) {
   return parts;
 }
 for (const [S, s] of [['L', 1], ['R', -1]]) {
-  const sh = ellipsoid([0, -0.035, 0], 0.062, 0.06, 0.064, 20, 14);
+  const sh = ellipsoid([0, -0.035, 0], 0.052, 0.05, 0.054, 20, 14);
   attach('Ombro_' + S, [[sh, 'Tecido']], 'parent');
   attach('Braco_' + S, [[revolve([
-    { y: -0.30, rx: 0.078, rz: 0.086 }, { y: -0.2, rx: 0.074, rz: 0.08 }, { y: -0.1, rx: 0.07, rz: 0.075 }, { y: 0.02, rx: 0.064, rz: 0.068 },
+    { y: -0.30, rx: 0.0624, rz: 0.0705 }, { y: -0.2, rx: 0.0592, rz: 0.0656 }, { y: -0.1, rx: 0.056, rz: 0.0615 }, { y: 0.02, rx: 0.0512, rz: 0.0558 },
   ], { seg: 28, sub: 3, disp: (th, y) => 0.004 * Math.sin(th * 3 + y * 22) }), 'Tecido']], 'parent');
 
   // Antebraço (coords do osso Forearm; Manga_* está em y=-0.15)
   const sleeve = revolve([
-    { y: -0.21, rx: 0.1, rz: 0.115 }, { y: -0.14, rx: 0.095, rz: 0.108 }, { y: -0.05, rx: 0.086, rz: 0.095 }, { y: 0.04, rx: 0.078, rz: 0.085 },
-  ], { seg: 32, sub: 3, disp: (th, y) => 0.005 * Math.sin(th * 4 + y * 18), ydisp: (th, y, i) => i === 0 ? -0.06 * Math.max(0, -Math.cos(th)) - 0.01 * Math.sin(th * 5) : 0 });
+    { y: -0.21, rx: 0.1062, rz: 0.1148 }, { y: -0.14, rx: 0.0918, rz: 0.102 }, { y: -0.05, rx: 0.0731, rz: 0.0808 }, { y: 0.04, rx: 0.0663, rz: 0.0723 },
+  ], { seg: 32, sub: 3, disp: (th, y) => 0.008 * Math.sin(th * 4 + y * 18) + (y < -0.15 ? 0.006 * Math.sin(th * 7) : 0), ydisp: (th, y, i) => i === 0 ? -0.1 * Math.max(0, -Math.cos(th)) - 0.02 * Math.sin(th * 5) - 0.02 * Math.max(0, Math.sin(th * 3)) : 0 });
   const wrap = revolve([
     { y: -0.305, rx: 0.031, rz: 0.027 }, { y: -0.27, rx: 0.033, rz: 0.029 }, { y: -0.18, rx: 0.041, rz: 0.036 }, { y: -0.08, rx: 0.043, rz: 0.039 },
   ], { seg: 20, sub: 3, disp: (th, y) => 0.0018 * Math.sin(y * TAU / 0.022 + th) });
@@ -551,9 +604,9 @@ for (const [S, s] of [['L', 1], ['R', -1]]) {
 // =====================================================================
 function sculptHead(u, scale = 1) {
   const [ux, uy, uz] = u;
-  let x = ux * 0.074, y = uy * 0.113, z = uz * 0.095;
+  let x = ux * 0.092, y = uy * 0.105, z = uz * 0.098;
   const lo = smooth(0, -1, uy);
-  x *= 1 - 0.36 * lo;
+  x *= 1 - 0.22 * lo;
   if (uz < 0) { z *= 1 - 0.42 * lo; if (uy > -0.3) z *= 1.07; }
   else { z *= 1 - 0.08 * lo; z -= 0.012 * Math.pow(uz, 4) * (1 - lo * 0.5); }
   const front = Math.max(uz, 0);
@@ -567,7 +620,7 @@ function sculptHead(u, scale = 1) {
   z -= 0.003 * g(ux, uy + 0.45, 0.25, 0.03) * front;                             // boca
   z += 0.009 * g(ux, uy + 0.84, 0.22, 0.12) * front;                             // queixo
   x += Math.sign(ux) * 0.004 * g(Math.abs(ux) - 0.75, uy + 0.65, 0.2, 0.2);      // mandíbula
-  return [x * scale, y * scale + 0.11, z * scale + 0.006];
+  return [x * scale, y * scale + 0.105, z * scale + 0.006];
 }
 {
   const ws = 48, hs = 34;
@@ -585,7 +638,7 @@ function sculptHead(u, scale = 1) {
   attach('Cabeca', [[sph, 'Bandagem']], 'parent');
 
   // Nó atrás da cabeça com duas pontas soltas de faixa caindo nas costas.
-  const knot = bandify(ellipsoid([0.0, 0.135, -0.104], 0.022, 0.016, 0.014, 14, 10), new V(1, 0.2, 0), 0.008, 0.0008);
+  const knot = bandify(ellipsoid([0.0, 0.13, -0.106], 0.022, 0.016, 0.014, 14, 10), new V(1, 0.2, 0), 0.008, 0.0008);
   const strip = (dx, len, ph) => sweep(curve(Array.from({ length: 7 }, (_, i) => {
     const t = i / 6; return [dx * (0.3 + t) + 0.006 * Math.sin(t * 5 + ph), 0.13 - len * t, -0.108 - 0.04 * t - 0.012 * Math.sin(t * 4 + ph)];
   }), 30), (t) => { const w = 0.011 * (1 - 0.25 * t) * (t > 0.93 ? 0.6 : 1); return [[w, 0.0022], [-w, 0.0022], [-w, -0.0022], [w, -0.0022]]; }, { up: new V(0, 0.15, -1) });
@@ -605,8 +658,11 @@ function sculptHead(u, scale = 1) {
   const mouthHole = (u) => (u[0] / 0.36) ** 4 + ((u[1] + 0.5) / 0.105) ** 2 < 1;
   const relief = (u) => {
     const ax = Math.abs(u[0]);
-    return 0.009 * g2(ax - 0.33, u[1] - 0.25, 0.3, 0.08)        // arco das sobrancelhas
-      + 0.007 * g2(ax - 0.42, u[1] + 0.24, 0.16, 0.14)            // bochechas contraídas
+    return 0.014 * g2(ax - 0.33, u[1] - 0.25, 0.3, 0.07)        // arco das sobrancelhas (mais marcado)
+      - 0.004 * g2(ax - 0.3, u[1] + 0.22, 0.05, 0.2)              // sulco nasolabial
+      + 0.0006 * Math.sin(u[0] * 40) * Math.sin(u[1] * 36 + u[0] * 14) // marteladas da laca
+      + 0.005 * g2(u[0], u[1] - 0.45, 0.06, 0.1)                  // crista da testa        // arco das sobrancelhas
+      + 0.011 * g2(ax - 0.42, u[1] + 0.24, 0.16, 0.14)            // bochechas contraídas
       + 0.006 * g2(ax - 0.13, u[1] + 0.13, 0.08, 0.08)            // abas do nariz
       + 0.004 * g2(ax, u[1] - 0.15, 0.07, 0.12)                    // ponte do nariz
       + 0.005 * Math.exp(-(((((u[0] / 0.33) ** 2 + ((u[1] + 0.5) / 0.125) ** 2) - 1.0) / 0.25) ** 2)) // lábios
@@ -629,46 +685,76 @@ function sculptHead(u, scale = 1) {
 
   // Traço vermelho que corre sobre a superfície da máscara.
   const onMask = (ux, uy, extra = 0.0015) => { const d = dirOf(ux, uy); return facePt(ux, uy, OFF + relief([d.x, d.y, d.z]) + extra); };
-  const trace = (uv, r = 0.0016, n = 40) => {
-    const pts = new THREE.CatmullRomCurve3(uv.map(([a, b]) => onMask(a, b))).getPoints(n);
-    return [sweep(pts, () => ellipse(r, r, 6), { up: new V(0, 0, 1) }), 'MascaraVermelho'];
+  // Traço pintado à mão: afina nas pontas, oscila de espessura e treme um pouco.
+  const trace = (uv, r = 0.0016, n = 40, o = {}) => {
+    const jit = o.jit ?? 0.008, tp = o.taper ?? 0.85, ph = rand() * 9;
+    const pts = new THREE.CatmullRomCurve3(uv.map(([a, b]) => onMask(a + (rand() - 0.5) * jit, b + (rand() - 0.5) * jit))).getPoints(n);
+    const w = (t) => r * (1 - tp + tp * Math.pow(Math.sin(Math.PI * Math.min(1, Math.max(0, t))), 0.6)) * (1 + 0.2 * Math.sin(t * 17 + ph)) + 0.00005;
+    return [sweep(pts, (t) => ellipse(w(t), w(t) * 0.8, 6), { up: new V(0, 0, 1) }), o.mat || 'MascaraVermelho'];
   };
 
   for (const sx of [1, -1]) {
-    // Escuridão dentro do furo do olho
+    const L = sx > 0; // o lado esquerdo e o direito não são idênticos
+    // Escuridão dentro do furo do olho + brasa vermelha lá no fundo
     const e = facePt(sx * 0.34, 0.1, 0.006);
     const eye = ellipsoid([0, 0, 0], 0.02, 0.011, 0.004, 14, 10); eye.rotateZ(sx * 0.25); eye.translate(e.x, e.y, e.z);
     parts.push([eye, 'Cabelo']);
-    // Contorno vermelho do olho
-    parts.push(trace(Array.from({ length: 17 }, (_, k) => { const a = k / 16 * TAU; const ox = Math.cos(a) * 0.165; return [sx * (0.34 + ox), 0.1 + Math.sin(a) * 0.075 + 0.25 * ox]; }), 0.0017, 48));
-    // Linha da sobrancelha (o friso dourado da referência, em vermelho)
-    parts.push(trace([[sx * 0.84, 0.36], [sx * 0.6, 0.3], [sx * 0.36, 0.24], [sx * 0.15, 0.15], [sx * 0.05, 0.09]], 0.0019));
-    // Espiral sobre a sobrancelha
-    const sp2 = [];
-    for (let k = 0; k <= 40; k++) { const t = k / 40, a = t * 2.4 * TAU, r = 0.012 + t * 0.075; sp2.push([sx * (0.36 + Math.cos(a) * r * 1.2), 0.335 + Math.sin(a) * r * 0.75]); }
-    parts.push(trace(sp2, 0.0014, 90));
-    // Rugas do rosnado nas bochechas
-    parts.push(trace([[sx * 0.16, -0.17], [sx * 0.3, -0.2], [sx * 0.45, -0.3], [sx * 0.5, -0.45]], 0.002));
-    parts.push(trace([[sx * 0.44, -0.36], [sx * 0.48, -0.55], [sx * 0.42, -0.72], [sx * 0.3, -0.82]], 0.002));
-    parts.push(trace([[sx * 0.62, -0.05], [sx * 0.7, -0.25], [sx * 0.66, -0.45]], 0.0014));
+    const em = facePt(sx * 0.34 + sx * 0.01, 0.1 + 0.003, 0.0098);
+    const ember = ellipsoid([0, 0, 0], L ? 0.011 : 0.0095, 0.0042, 0.0012, 10, 8); ember.rotateZ(sx * 0.25); ember.translate(em.x, em.y, em.z);
+    parts.push([ember, 'Brasa']);
+    // Contorno vermelho do olho: pálpebra de cima mais grossa que a de baixo
+    const eyePt = (k, n) => { const a = k / n * TAU; const ox = Math.cos(a) * 0.165; return [sx * (0.34 + ox), 0.1 + Math.sin(a) * 0.075 + 0.25 * ox]; };
+    parts.push(trace(Array.from({ length: 12 }, (_, k) => eyePt(k * 0.5, 12)), 0.0027, 40, { taper: 0.6, jit: 0.004 }));
+    parts.push(trace(Array.from({ length: 12 }, (_, k) => eyePt(12 + k * 0.5, 12)), 0.0015, 40, { taper: 0.7, jit: 0.004 }));
+    // Sobrancelha: friso principal e um segundo mais curto, um pouco assimétricos
+    const dy = L ? 0 : 0.02;
+    parts.push(trace([[sx * 0.86, 0.36 + dy], [sx * 0.6, 0.3 + dy], [sx * 0.36, 0.24 + dy], [sx * 0.15, 0.15], [sx * 0.04, 0.08]], 0.0026));
+    parts.push(trace([[sx * 0.72, 0.43 + dy], [sx * 0.5, 0.37 + dy], [sx * 0.3, 0.31 + dy]], 0.0013, 24));
+    // Espiral sobre a sobrancelha (voltas e tamanho diferentes em cada lado)
+    const sp2 = [], turns = L ? 2.4 : 2.0, sr = L ? 0.075 : 0.088;
+    for (let k = 0; k <= 40; k++) { const t = k / 40, a = t * turns * TAU + (L ? 0 : 1.2), r = 0.012 + t * sr; sp2.push([sx * (0.36 + Math.cos(a) * r * 1.2), 0.335 + dy + Math.sin(a) * r * 0.75]); }
+    parts.push(trace(sp2, 0.0017, 90, { taper: 0.5, jit: 0.002 }));
+    // Linha da lágrima, do canto do olho até a bochecha
+    parts.push(trace([[sx * 0.34, 0.03], [sx * 0.37, -0.06], [sx * 0.36, -0.16], [sx * 0.33, -0.24]], 0.0016, 24));
+    // Rugas do rosnado nas bochechas: três de tamanhos diferentes
+    parts.push(trace([[sx * 0.16, -0.17], [sx * 0.3, -0.2], [sx * 0.45, -0.3], [sx * 0.5, -0.45]], 0.0028));
+    parts.push(trace([[sx * 0.44, -0.36], [sx * 0.48, -0.55], [sx * 0.42, -0.72], [sx * 0.3, -0.82]], 0.0024));
+    parts.push(trace([[sx * 0.62, -0.05], [sx * 0.7, -0.25], [sx * 0.66, -0.45]], 0.0016));
+    parts.push(trace([[sx * 0.56, -0.5], [sx * 0.6, -0.62], [sx * 0.52, -0.74]], 0.0013, 20));
     // Narina dilatada
     const nn = facePt(sx * 0.075, -0.17, OFF + 0.014);
     parts.push([ellipsoid([nn.x, nn.y, nn.z], 0.0075, 0.0055, 0.005), 'Mascara']);
     parts.push([ellipsoid([nn.x - sx * 0.002, nn.y - 0.004, nn.z + 0.004], 0.004, 0.0025, 0.003), 'Cabelo']);
   }
   // Frisos na ponte do nariz
-  for (const y of [0.2, 0.13, 0.06]) parts.push(trace([[-0.07, y - 0.02], [0, y + 0.01], [0.07, y - 0.02]], 0.0013, 12));
+  for (const y of [0.2, 0.13, 0.06]) parts.push(trace([[-0.07, y - 0.02], [0, y + 0.01], [0.07, y - 0.02]], 0.0018, 12));
+  // Testa: marca vertical, rugas e losango
+  parts.push(trace([[0, 0.54], [0.005, 0.44], [0, 0.32]], 0.0034, 20));
+  parts.push(trace([[-0.4, 0.5], [-0.2, 0.52], [-0.06, 0.5]], 0.0016, 16));
+  parts.push(trace([[0.07, 0.49], [0.22, 0.53], [0.42, 0.5]], 0.0016, 16));
+  // Queixo: três riscos de comprimentos diferentes
+  parts.push(trace([[-0.16, -0.78], [-0.15, -0.88]], 0.0018, 8));
+  parts.push(trace([[0.0, -0.76], [0.01, -0.93]], 0.0022, 8));
+  parts.push(trace([[0.15, -0.79], [0.17, -0.86]], 0.0016, 8));
+  // Riscos de uso na laca (cinza metálico, quase imperceptíveis)
+  for (let k = 0; k < 7; k++) {
+    const x = (rand() - 0.5) * 1.2, y = -0.7 + rand() * 1.1, a = rand() * TAU, l = 0.07 + rand() * 0.1;
+    parts.push(trace([[x, y], [x + Math.cos(a) * l, y + Math.sin(a) * l * 0.8]], 0.0008, 10, { mat: 'Ferro', taper: 0.9, jit: 0.002 }));
+  }
   // Contorno dos lábios
-  parts.push(trace(Array.from({ length: 25 }, (_, k) => { const a = k / 24 * TAU; const c = Math.cos(a), sn = Math.sin(a); return [Math.sign(c) * Math.pow(Math.abs(c), 0.5) * 0.38, -0.5 + sn * 0.13]; }), 0.0024, 80));
+  parts.push(trace(Array.from({ length: 25 }, (_, k) => { const a = k / 24 * TAU; const c = Math.cos(a), sn = Math.sin(a); return [Math.sign(c) * Math.pow(Math.abs(c), 0.5) * 0.38, -0.5 + sn * 0.13]; }), 0.0026, 80, { taper: 0.4, jit: 0.003 }));
 
   // Boca: cavidade escura, dentes e presas.
   const mc = facePt(0, -0.5, 0.002);
   parts.push([ellipsoid([mc.x, mc.y, mc.z], 0.04, 0.017, 0.006), 'Cabelo']);
   for (const [row, uy, h] of [[1, -0.425, 0.0075], [-1, -0.575, 0.0065]]) {
     for (let k = -4; k <= 4; k++) {
-      const p = facePt(k * 0.062, uy, OFF - 0.001);
-      const tooth = new THREE.BoxGeometry(0.0075, h, 0.005, 1, 1, 1);
-      tooth.rotateY(Math.atan2(p.x, p.z)); tooth.translate(p.x, p.y - row * h * 0.35, p.z);
+      if (rand() < 0.1) continue; // dente quebrado ou faltando
+      const hh = h * (0.7 + rand() * 0.75);
+      const p = facePt(k * 0.062 + (rand() - 0.5) * 0.012, uy, OFF - 0.001);
+      const tooth = new THREE.BoxGeometry(0.0066 + rand() * 0.0035, hh, 0.005, 1, 1, 1);
+      tooth.rotateZ((rand() - 0.5) * 0.3);
+      tooth.rotateY(Math.atan2(p.x, p.z)); tooth.translate(p.x, p.y - row * hh * 0.35, p.z);
       parts.push([tooth, 'Dente']);
     }
   }
@@ -793,6 +879,47 @@ function sculptHead(u, scale = 1) {
   const habaki = sweep(path(-0.03, -0.001, 3), () => ellipse(0.0055, 0.018, 12));
   attach('Lamina', [[at(-0.35)(blade), 'Aco'], [at(-0.35)(habaki), 'Ouro']], 'parent');
 }
+
+
+// ---------- Monta a malha "Corpo" com pesos por distância aos segmentos dos ossos ----------
+function buildSkin() {
+  root.updateMatrixWorld(true);
+  const wp = (n) => new V().setFromMatrixPosition(B[n].matrixWorld);
+  const along = (n, loc) => new V(...loc).applyMatrix4(B[n].matrixWorld);
+  const SEG = {
+    Hips: [wp('Hips'), wp('Spine')], Spine: [wp('Spine'), wp('Chest')], Chest: [wp('Chest'), wp('Neck')], Neck: [wp('Neck'), wp('Head')],
+    Head: [wp('Head'), along('Head', [0, 0.2, 0])],
+    UpperLeg_L: [wp('UpperLeg_L'), wp('Shin_L')], Shin_L: [wp('Shin_L'), wp('Foot_L')], Foot_L: [wp('Foot_L'), along('Foot_L', [0, 0, 0.12])],
+    UpperLeg_R: [wp('UpperLeg_R'), wp('Shin_R')], Shin_R: [wp('Shin_R'), wp('Foot_R')], Foot_R: [wp('Foot_R'), along('Foot_R', [0, 0, 0.12])],
+    UpperArm_L: [wp('UpperArm_L'), wp('Forearm_L')], Forearm_L: [wp('Forearm_L'), wp('Hand_L')], Hand_L: [wp('Hand_L'), along('Hand_L', [0, -0.1, 0])],
+    UpperArm_R: [wp('UpperArm_R'), wp('Forearm_R')], Forearm_R: [wp('Forearm_R'), wp('Hand_R')], Hand_R: [wp('Hand_R'), along('Hand_R', [0, -0.1, 0])],
+  };
+  const d2 = (p, [a, b]) => { const ab = b.clone().sub(a), t = Math.min(1, Math.max(0, p.clone().sub(a).dot(ab) / ab.lengthSq())); return p.distanceToSquared(a.clone().addScaledVector(ab, t)); };
+  const byMat = new Map();
+  for (const { g, mn, name } of skinParts) {
+    const cfg = SKIN[name], P = g.attributes.position, n = P.count, si = new Uint16Array(n * 4), sw = new Float32Array(n * 4), p = new V();
+    for (let i = 0; i < n; i++) {
+      p.fromBufferAttribute(P, i);
+      const ds = cfg.bones.map((b) => d2(p, SEG[b])), dm = Math.min(...ds);
+      const ws = ds.map((d) => Math.exp(-(d - dm) / (2 * cfg.sigma * cfg.sigma)));
+      const order = ws.map((w, k) => k).sort((a, b) => ws[b] - ws[a]).slice(0, 4), sum = order.reduce((a, k) => a + ws[k], 0);
+      order.forEach((k, j) => { si[i * 4 + j] = JOINTS.indexOf(cfg.bones[k]); sw[i * 4 + j] = ws[k] / sum; });
+    }
+    g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4));
+    g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(sw, 4));
+    if (!byMat.has(mn)) byMat.set(mn, []);
+    byMat.get(mn).push(g);
+  }
+  const names = [...byMat.keys()];
+  const merged = mergeGeometries(names.map((n) => mergeGeometries(byMat.get(n), false)), true);
+  if (!merged) throw new Error('merge falhou no Corpo');
+  const mesh = new THREE.SkinnedMesh(merged, names.map((n) => M[n])); mesh.name = 'Corpo';
+  root.add(mesh);
+  mesh.bind(new THREE.Skeleton(JOINTS.map((n) => B[n])), new THREE.Matrix4());
+}
+buildSkin();
+// Com a máscara vinda do Blender (montar-andarilho.mjs), as peças procedurais dela são descartadas.
+if (process.argv[3] === 'sem-mascara') { N.Mascara.removeFromParent(); N.Chifres.removeFromParent(); }
 
 // ---------- Exportação ----------
 globalThis.FileReader = class {

@@ -9,7 +9,8 @@
     "build": "vite build",
     "build:arquivo": "vite build --mode arquivo && node tools/renomear-release.mjs",
     "preview": "vite preview",
-    "modelo": "node tools/gerar-andarilho.mjs",
+    "modelo": "node tools/montar-andarilho.mjs",
+    "modelo:base": "node tools/gerar-andarilho.mjs",
     "lint": "eslint ."
   },
   "dependencies": {

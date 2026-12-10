@@ -78,6 +78,7 @@ import { ATK, CHUDAN, DRAW, RUN_HOLD, TE, TW, applyKatana, armsAndSword, attack,
 import { updateSouls, prog, runSpeed, trotSpeed } from './game/souls.js';
 import { phase } from './game/phase.js';
 import { updateScarf, updateScarfColor } from './player/scarf.js';
+import { updateCloth } from './player/cloth.js';
 import { prayArm, updatePrayer } from './player/prayer.js';
 import { DASH_SPEED, iaiPose, updateSkills } from './player/skills.js';
 import { updateMoves } from './player/moves.js';
@@ -306,6 +307,7 @@ renderer.setAnimationLoop(() => {
     updateSouls(dt, t);
     flowers.bloom(smooth(0, FLOWERS_FULL_RED, prog.kills), dt);   // flores avermelham com as sombras mortas
     updateScarf(t, player.vel);
+    updateCloth(dt, t);
     updateTemple(dt, t);
     tomb.update(t, BOSS.state !== 'none' && BOSS.state !== 'dead');
     updateBoss(dt, t, striking);

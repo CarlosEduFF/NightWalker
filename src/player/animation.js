@@ -81,10 +81,15 @@ export function poseBody(dt, t, speed, ov) {
   setRot('UpperArm_R', lerp(lerp(walkX, 0.6 + 0.06 * sw, run), -0.3, air * 0.6) + 0.2 * dead, 0, lerp(lerp(0, -0.2, run), -0.5, air * 0.6));
   setRot('Forearm_R', lerp(walkF, -0.14 - 0.04 * sw, run) - 0.3 * air);
   setRot('Hand_R', lerp(0.1 * (1 - move), 0.45, run), lerp(0, 0.6, run));
-  // braço esquerdo: em repouso segura o cabo (IK); correndo com a espada sacada vai para trás também
-  const h = ov.runHold || 0, rl = REST.UpperArm_L.r;
-  B.UpperArm_L.rotation.set(lerp(rl.x, 0.6 + 0.06 * sw, h), lerp(rl.y, 0, h), lerp(rl.z, 0.2, h));
-  B.Forearm_L.rotation.set(lerp(REST.Forearm_L.r.x, -0.14, h), 0, 0);
-  setRot('Hand_L');
+  // braço esquerdo: solto, balançando em contra-fase com o direito. A mão só vai à espada quando o IK a chama
+  // (saque, luta, embainhar: ver armsAndSword em combat.js). Correndo com a espada sacada, vai para trás.
+  const h = ov.runHold || 0, rR = REST.UpperArm_R.r, fR = REST.Forearm_R.r, hR = REST.Hand_R.r;
+  const walkXL = sw * 0.28 * move, walkFL = -(0.12 + 0.22 * Math.max(0, -sw)) * move - 0.1 * (1 - move);
+  const dxL = lerp(lerp(walkXL, 0.6 - 0.06 * sw, run), -0.3, air * 0.6) + 0.2 * dead;
+  const dzL = lerp(lerp(0, -0.2, run), -0.5, air * 0.6);
+  const dfL = lerp(walkFL, -0.14 + 0.04 * sw, run) - 0.3 * air;
+  B.UpperArm_L.rotation.set(lerp(rR.x + dxL, 0.6 + 0.06 * sw, h), 0, lerp(-rR.z - dzL, 0.2, h));
+  B.Forearm_L.rotation.set(lerp(fR.x + dfL, -0.14, h), 0, 0);
+  B.Hand_L.rotation.set(hR.x + lerp(0.1 * (1 - move), 0.45, run), -(hR.y + lerp(0, 0.6, run)), -hR.z);
   return { run, kam };
 }

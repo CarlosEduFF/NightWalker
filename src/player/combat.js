@@ -83,7 +83,8 @@ export function armsAndSword(P) {
   let L = KW.clone().multiply(LEFT_REST);
   if (P.lSaya > 0) L = blendMat(L, KW.clone().multiply(GRIP_L_SAYA), ease(P.lSaya));
   if (P.lTsuka > 0) L = blendMat(L, esp.matrixWorld.clone().multiply(GRIP_L_TSUKA), ease(P.lTsuka), 0.04);
-  solveArm('L', L, new V3(0.65, -0.55, -0.5).applyQuaternion(hq), 1 - (P.runHold || 0));   // correndo sacado: mão esquerda solta
+  // a mão esquerda só pega a espada ao sacar/lutar/embainhar (smooth sobe com o saque); embainhada, o braço fica solto
+  solveArm('L', L, new V3(0.65, -0.55, -0.5).applyQuaternion(hq), (1 - (P.runHold || 0)) * smooth(0, 0.25, DRAW.T));   // correndo sacado: mão esquerda solta
   const fist = P.grabbed || (P.wR > 0.8 && DRAW.state !== 'sheathed');
   if (B.Mao_R) B.Mao_R.visible = !fist;
   if (B.MaoPunho_R) B.MaoPunho_R.visible = fist;

@@ -20,8 +20,10 @@ const S = 0.55;                              // escala (~45 cm de altura)
 
 // ---- modelo: corpo, cabeça, orelhas, focinho, patas e nove caudas em leque com pontas vermelhas
 const g = new THREE.Group(); g.scale.setScalar(S); scene.add(g);
-const pelo = new THREE.MeshStandardMaterial({ color: '#ece8df', roughness: 0.6, emissive: '#ffffff', emissiveIntensity: 0.18 });
-const verm = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 0.2, 0.15), fog: false });
+// pelo claro mas não estourado: pouca emissão e cor um pouco acinzentada, para a luz desenhar o volume e os detalhes
+const pelo = new THREE.MeshStandardMaterial({ color: '#cfc9bd', roughness: 0.8, emissive: '#ffffff', emissiveIntensity: 0.03 });
+const pata = new THREE.MeshStandardMaterial({ color: '#6f6a62', roughness: 0.85 });
+const verm = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.35, 0.1, 0.08), fog: false });
 const add = (geo, mat, x, y, z, parent = g) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); parent.add(m); return m; };
 add(new THREE.SphereGeometry(0.3, 16, 12).scale(0.8, 0.72, 1.3), pelo, 0, 0.5, 0);
 add(new THREE.SphereGeometry(0.22, 14, 10).scale(1, 1.05, 0.9), pelo, 0, 0.62, 0.3);
@@ -37,7 +39,7 @@ for (const s of [-1, 1]) {
 add(new THREE.SphereGeometry(0.03, 8, 6), verm, 0, 0.1, 0.17, head);                     // marca na testa
 const patas = [[-1, 1], [1, 1], [-1, -1], [1, -1]].map(([sx, sz]) => {
   const p = new THREE.Group(); p.position.set(sx * 0.13, 0.36, sz * 0.22); g.add(p);
-  add(new THREE.CylinderGeometry(0.035, 0.03, 0.36, 8).translate(0, -0.18, 0), pelo, 0, 0, 0, p); return p;
+  add(new THREE.CylinderGeometry(0.035, 0.03, 0.36, 8).translate(0, -0.18, 0), pata, 0, 0, 0, p); return p;
 });
 const caudas = Array.from({ length: 9 }, (_, i) => {
   const a = (i / 8 - 0.5) * 2.2, p = new THREE.Group(); p.position.set(0, 0.55, -0.35); g.add(p);
@@ -45,8 +47,8 @@ const caudas = Array.from({ length: 9 }, (_, i) => {
   add(new THREE.ConeGeometry(0.05, 0.16, 8).translate(0, 0.08, 0), verm, 0, 0.72, 0, p);
   p.userData = { a, ph: i * 0.7 }; return p;
 });
-const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: smokeTex, color: new THREE.Color(1.6, 1.6, 1.7), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.35 }));
-halo.scale.setScalar(2.2); halo.position.y = 0.6; g.add(halo);
+const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: smokeTex, color: new THREE.Color(1, 1, 1.1), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.07 }));
+halo.scale.setScalar(1.5); halo.position.y = 0.6; g.add(halo);
 const chama = new THREE.Sprite(new THREE.SpriteMaterial({ map: smokeTex, color: new THREE.Color(3, 0.3, 0.2), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0 }));
 chama.scale.setScalar(1.6); chama.position.y = 0.6; g.add(chama);
 

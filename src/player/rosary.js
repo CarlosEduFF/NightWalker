@@ -32,16 +32,69 @@ export function upgradeTerco(kind) {
 const beadMat = new THREE.MeshStandardMaterial({ color: '#2b1e16', roughness: 0.45, metalness: 0.1, emissive: '#ffffff', emissiveIntensity: 0 });
 const tasselMat = new THREE.MeshStandardMaterial({ color: '#8e1418', emissive: '#3a0306', roughness: 0.8 });
 function beadLoop(r, n, bead, drop = 0) {
-  const g = new THREE.Group(), sph = new THREE.SphereGeometry(bead, 8, 6);
+  // laço em gota: estreito em cima (onde prende), mais cheio embaixo, com a conta maior e a borla no fundo
+  const g = new THREE.Group(), sph = new THREE.SphereGeometry(bead, 8, 6), H = 1.45 * (1 + drop);
   for (let i = 0; i < n; i++) {
     const a = (i / n) * Math.PI * 2;
     const m = new THREE.Mesh(sph, beadMat);
-    m.position.set(Math.sin(a) * r, -(1 - Math.cos(a)) * r * (1 + drop), 0);
+    m.position.set(Math.sin(a) * r * 0.6 * (1 - 0.3 * Math.cos(a)), -(1 - Math.cos(a)) * r * H, 0);
     g.add(m);
   }
-  const big = new THREE.Mesh(new THREE.SphereGeometry(bead * 1.8, 10, 8), beadMat); big.position.set(0, -2 * r * (1 + drop) - bead, 0); g.add(big);
-  const tassel = new THREE.Mesh(new THREE.ConeGeometry(bead * 1.6, bead * 7, 8, 1, true), tasselMat); tassel.position.set(0, -2 * r * (1 + drop) - bead * 5.5, 0); g.add(tassel);
+  const big = new THREE.Mesh(new THREE.SphereGeometry(bead * 1.8, 10, 8), beadMat); big.position.set(0, -2 * r * H - bead, 0); g.add(big);
+  const tassel = new THREE.Mesh(new THREE.ConeGeometry(bead * 1.6, bead * 7, 8, 1, true), tasselMat); tassel.position.set(0, -2 * r * H - bead * 5.5, 0); g.add(tassel);
   return g;
+}
+
+// ---- o terço preso ao lado da cintura: corrente de contas simulada (verlet) que pende e balança
+// Os dois fios nascem do mesmo ponto do cinto; a gravidade os abre em gota, e o corpo/manto não são atravessados.
+const CH_N = 25, CH_L = 0.021, ANCH_A = new V3(-0.29, 0.12, 0.05), ANCH_B = new V3(-0.29, 0.12, -0.04);
+let chain = null;
+function makeChain() {
+  const g = new THREE.Group(); scene.add(g);
+  const beads = new THREE.InstancedMesh(new THREE.SphereGeometry(0.0105, 8, 6), beadMat, CH_N); beads.frustumCulled = false; g.add(beads);
+  const big = new THREE.Mesh(new THREE.SphereGeometry(0.019, 10, 8), beadMat); g.add(big);
+  const tassel = new THREE.Mesh(new THREE.ConeGeometry(0.016, 0.075, 8, 1, true), tasselMat); tassel.geometry.translate(0, -0.0375, 0); g.add(tassel);
+  const knot = new THREE.Mesh(new THREE.SphereGeometry(0.014, 8, 6), tasselMat); g.add(knot);
+  return { g, beads, big, tassel, knot, P: Array.from({ length: CH_N }, () => new V3()), Q: Array.from({ length: CH_N }, () => new V3()), ready: false };
+}
+const _inv = new THREE.Matrix4(), _l = new V3(), _mt = new THREE.Matrix4(), MID = (CH_N - 1) >> 1;
+function stepChain(dt) {
+  const c = chain, H = B.Hips, P = c.P, Q = c.Q;
+  const a = H.localToWorld(ANCH_A.clone()), b = H.localToWorld(ANCH_B.clone());
+  if (!c.ready || P[0].distanceTo(a) > 1.2) {                         // início (ou teleporte): já pendurado
+    for (let i = 0; i < CH_N; i++) { const t = i / (CH_N - 1); P[i].lerpVectors(a, b, t); P[i].y -= Math.sin(Math.PI * t) * 0.2; Q[i].copy(P[i]); }
+    c.ready = true;
+  }
+  _inv.copy(H.matrixWorld).invert();
+  const SUB = 2, h = Math.min(dt, 1 / 30) / SUB;
+  for (let s = 0; s < SUB; s++) {
+    for (let i = 1; i < CH_N - 1; i++) { const v = P[i].clone().sub(Q[i]).multiplyScalar(0.982); Q[i].copy(P[i]); P[i].add(v); P[i].y -= 14 * h * h; }
+    P[0].copy(a); P[CH_N - 1].copy(b); Q[0].copy(a); Q[CH_N - 1].copy(b);
+    for (let it = 0; it < 6; it++) {
+      for (let i = 0; i < CH_N - 1; i++) {
+        const d = _l.copy(P[i + 1]).sub(P[i]), len = d.length() || 1e-5, k = (len - CH_L) / len;
+        if (i === 0) P[1].addScaledVector(d, -k); else if (i === CH_N - 2) P[i].addScaledVector(d, k); else { P[i].addScaledVector(d, k * 0.5); P[i + 1].addScaledVector(d, -k * 0.5); }
+      }
+      // colisão no espaço do quadril: fora do manto (elipse) e fora da coxa
+      for (let i = 1; i < CH_N - 1; i++) {
+        const p = P[i].applyMatrix4(_inv);
+        if (p.y > -0.12) {                                                  // à altura do manto: empurra para fora da elipse
+          const rx = 0.31, rz = 0.24, e = Math.hypot(p.x / rx, (p.z + 0.03) / rz);
+          if (e < 1 && p.x < 0.02) { p.x = -Math.sqrt(Math.max(0, 1 - ((p.z + 0.03) / rz) ** 2)) * rx - 0.002; }
+        }
+        p.x = Math.min(p.x, -0.24);                                         // coxa
+        p.z = Math.max(-0.2, Math.min(0.2, p.z)); p.y = Math.max(p.y, -0.5);
+        P[i].copy(p).applyMatrix4(H.matrixWorld);
+      }
+    }
+  }
+}
+function drawChain() {
+  const c = chain;
+  for (let i = 0; i < CH_N; i++) { _mt.makeTranslation(c.P[i].x, c.P[i].y, c.P[i].z); if (i === MID) _mt.scale(new V3(0, 0, 0)); c.beads.setMatrixAt(i, _mt); }
+  c.beads.instanceMatrix.needsUpdate = true;
+  const m = c.P[MID]; c.big.position.copy(m); c.tassel.position.set(m.x, m.y - 0.012, m.z);
+  c.knot.position.copy(c.P[0]).lerp(c.P[CH_N - 1], 0.5);
 }
 
 // ---- o item no chão, depois da luta
@@ -90,7 +143,7 @@ const orbit = Array.from({ length: 8 }, () => {
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: new THREE.Color(2.2, 2.2, 2.3), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, fog: false }));
   s.scale.setScalar(0.22); s.visible = false; scene.add(s); return s;
 });
-let handBeads = null, op = 0;
+let op = 0;
 
 // ---- entrada (botão direito / Q): ergue o escudo, se o terço estiver carregado
 export function useShield() {
@@ -130,8 +183,8 @@ export function updateRosary(dt, t) {
     const a = t * 1.6 + (i / Math.max(1, SHIELD.hits)) * Math.PI * 2;
     s.position.set(player.pos.x + Math.cos(a) * 0.95, player.pos.y + 1.15 + Math.sin(t * 3 + i) * 0.08, player.pos.z + Math.sin(a) * 0.95);
   });
-  // o terço pendurado na mão esquerda; brilha de leve quando está carregado
-  if (SHIELD.owned && !handBeads && B.Hand_L) { handBeads = beadLoop(0.035, 18, 0.009, 0.4); handBeads.position.set(0.0, -0.1, 0.02); B.Hand_L.add(handBeads); }
+  // o terço preso ao lado da cintura (direito, fora do manto); brilha de leve quando está carregado
+  if (SHIELD.owned && B.Hips) { if (!chain) chain = makeChain(); chain.g.visible = true; stepChain(dt); drawChain(); }
   beadMat.emissiveIntensity = SHIELD.active ? 0.5 : SHIELD.charged ? 0.25 + 0.1 * Math.sin(t * 2) : 0;
   // item no chão flutuando
   if (drop) { drop.beads.rotation.y += dt * 1.2; drop.beads.position.y = 1.2 + Math.sin(t * 2) * 0.08; drop.beam.material.opacity = 0.05 + 0.025 * Math.sin(t * 3); }
